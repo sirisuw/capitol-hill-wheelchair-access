@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Unverified Ground | Wheelchair access around Capitol Hill Station</title>
+  <meta name="description" content="A wheelchair-access study of curb transitions, sidewalk-grade evidence, and routes from Capitol Hill Station in Seattle.">
+  <meta property="og:title" content="Unverified Ground | Wheelchair access around Capitol Hill Station">
+  <meta property="og:description" content="Wheelchair access around Capitol Hill Station, examined through curb-ramp records and route evidence.">
+  <meta property="og:image" content="assets/images/social.png">
+  <meta name="theme-color" content="#142c27">
+  <link rel="stylesheet" href="assets/css/map.css">
+  <script src="assets/js/network.js" defer></script>
+  <script src="assets/js/router.js" defer></script>
+  <script src="assets/js/results.js" defer></script>
+  <script src="assets/js/map.js" defer></script>
+</head>
+<body data-scene="1">
+  <header class="hero">
+    <div class="shell">
+      <nav class="masthead" aria-label="Project navigation">
+        <a href="#comparison" class="location">Seattle, Washington</a>
+        <div class="nav-links"><a href="case-study.html">Case study</a><a href="sql.html">SQL &amp; QA</a></div>
+      </nav>
+      <div class="intro">
+        <h1>Unverified<br>Ground<span>.</span></h1>
+        <div>
+          <p class="project-focus">Wheelchair access around Capitol Hill Station</p>
+          <p class="project-summary">Explore curb-ramp evidence on routes to the college, park, and library. See which crossings still need checking for wheelchair use.</p>
+          <small>Siri Suwannatee · Spatial SQL and cartography</small>
+        </div>
+      </div>
+    </div>
+  </header>
+  <main class="shell">
+    <section class="workspace" id="comparison" aria-label="Route comparison">
+      <div class="map-panel">
+        <div class="map-header">
+          <h2>Capitol Hill Station</h2>
+          <div class="switch" role="group" aria-label="Crossing evidence">
+            <button type="button" data-mode="1" aria-pressed="true">All paths</button>
+            <button type="button" data-mode="2" aria-pressed="false">Field checks required</button>
+          </div>
+        </div>
+        <div id="map">
+          <div class="tiles" id="tiles" aria-hidden="true"></div>
+          <svg class="overlay" id="overlay" role="img" aria-labelledby="map-title map-desc"></svg>
+          <div class="chrome">
+            <div class="north" aria-label="North"><span>N</span></div>
+            <div class="scale"><span class="bar" id="scale-bar"></span><span>100 m</span></div>
+            <div class="credit">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · SDOT · USGS</div>
+          </div>
+        </div>
+        <div class="map-key" aria-label="Crossing symbols"><span><i class="tick paired"></i>Two nearby ramp records</span><span><i class="tick ambiguous"></i>Shared record or source conflict</span><span><i class="tick osm"></i>Other inventory evidence</span></div>
+      </div>
+      <aside class="reader" aria-labelledby="route-title">
+        <h2 id="route-title">Compare route evidence</h2>
+        <p class="view-note" id="view-note" role="status">Routes for a wheelchair-access assessment. The library alignment is illustrative.</p>
+        <div class="route-list" id="walks"></div>
+        <noscript><p>The model paths are 246 m to Seattle Central, 169 m to Cal Anderson Park, and approximately 474 m along the illustrative library alignment.</p></noscript>
+        <p class="small-print">Wheelchair use also depends on slope, surface, clear width, curb geometry, and elevator availability. Those conditions remain unverified here.</p>
+      </aside>
+    </section>
+
+    <section class="findings" aria-labelledby="findings-title">
+      <div>
+        <h2 id="findings-title">What the records can tell us</h2>
+        <p>The 169 m route to Cal Anderson Park includes an unmarked crossing on Nagle Place. The field-check rule excludes it because there is no field observation for that crossing. Its two modeled ends also match the same SDOT record.</p>
+      </div>
+      <dl class="numbers">
+        <div><dt>Crossings in scope</dt><dd id="count-total">40</dd></div>
+        <div><dt>Field-checked</dt><dd id="count-field">0</dd></div>
+        <div><dt>Two distinct nearby records</dt><dd id="count-paired">19</dd></div>
+        <div><dt>Shared record or source conflict</dt><dd id="count-ambiguous">13</dd></div>
+      </dl>
+      <p class="small-print">Candidate matches use an 8 m radius. The SQL notes show how the count changes from 4 to 12 m.</p>
+    </section>
+    <footer><span>Siri Suwannatee · December 2026 data snapshot</span><a href="case-study.html">Read the case study</a><a href="sql.html">Explore the SQL</a></footer>
+  </main>
+</body>
+</html>

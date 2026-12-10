@@ -1,0 +1,5 @@
+[
+  {"key":"west","origin":"3969477751","destination":"6206860708","title":"Seattle Central College","exit":"West exit","illustrative":false},
+  {"key":"park","origin":"3969477752","destination":"1708755559","title":"Cal Anderson Park","exit":"South exit","illustrative":false},
+  {"key":"library","origin":"3969477753","destination":"spur:43","title":"Capitol Hill Library","exit":"North exit","illustrative":true}
+]

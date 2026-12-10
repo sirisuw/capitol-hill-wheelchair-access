@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Unverified ground — the SQL layer</title>
+  <meta name="description" content="Schema, queries and checks behind the Capitol Hill wheelchair-access prototype.">
+  <link rel="stylesheet" href="assets/css/document.css">
+</head>
+<body>
+  <header class="bar">
+    <a href="index.html">← Unverified ground</a>
+    <span>SQL layer</span>
+  </header>
+  <main>
+<h1>Crossing evidence in SQLite</h1>
+<p>The unit of analysis is an OSM crossing way. Each way has a first and last node. A separate matching view uses one row per crossing end.</p>
+<h2>From way nodes to ranked candidates</h2>
+<ul><li><code>v_crossing_ends</code> uses two <code>ROW_NUMBER()</code> windows to select the first and last nodes in way order.</li><li><code>v_ramp_candidates</code> joins SDOT assets to endpoints using squared distance in metres. <code>v_ramp_match</code> keeps the nearest asset within the configured radius, with an object ID tie-breaker.</li><li><code>v_crossing_evidence</code> aggregates both ends. It flags source conflicts before counting distinct candidates and identifies endpoints that share an asset.</li><li><code>v_ledger</code> counts crossing ways by evidence state. <code>scripts/export_results.py</code> publishes those results to the map.</li></ul>
+<h2>Find the shared asset assignments</h2>
+<p>This query identifies the 11 crossings where independent nearest-neighbor searches selected one asset twice at 8 m. Use the way IDs to inspect the source geometry.</p>
+<pre><code>SELECT way_id, MIN(objectid) AS shared_asset
+FROM v_ramp_match
+GROUP BY way_id
+HAVING COUNT(*) = 2
+   AND COUNT(DISTINCT objectid) = 1
+ORDER BY way_id;</code></pre>
+<h2>Checks at the default 8 m radius</h2>
+<table><thead><tr><th>Result</th><th>Crossing ways</th></tr></thead><tbody>
+<tr><td>Two distinct SDOT ramp candidates with no raised-kerb conflict</td><td>19</td></tr>
+<tr><td>Same SDOT candidate at both ends</td><td>11</td></tr>
+<tr><td>Source conflict</td><td>2</td></tr>
+<tr><td>OSM lowered or flush kerbs at both ends</td><td>5</td></tr>
+<tr><td>OSM raised kerb</td><td>3</td></tr>
+<tr><td>Total</td><td>40</td></tr>
+</tbody></table>
+<p>The park crossing is among the shared candidates. A proximity match is a lead for checking the crossing, and it does not establish which curb the asset serves.</p>
+<h2>Sensitivity to the search radius</h2>
+<table><thead><tr><th>Match radius</th><th>Distinct ramp pairs without raised-kerb conflict</th></tr></thead><tbody>
+<tr><td>4 m</td><td>10</td></tr>
+<tr><td>6 m</td><td>18</td></tr>
+<tr><td>8 m</td><td>19</td></tr>
+<tr><td>10 m</td><td>20</td></tr>
+<tr><td>12 m</td><td>21</td></tr>
+</tbody></table>
+<p>The 8 m value is an analysis parameter. Candidates still need review by crossing direction and curb location. The QA script checks the ledger total, both endpoints per way, the match radius, and the distinct-asset and raised-kerb rules. This batch uses the December 2026 source snapshot.</p>
+  </main>
+  <footer class="foot">
+    <p><a href="index.html">Return to the map</a> · <a href="sql.html">Explore the SQL</a></p>
+  </footer>
+</body>
+</html>

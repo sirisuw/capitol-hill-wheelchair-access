@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Unverified ground — case study</title>
+  <meta name="description" content="A wheelchair-access study of curb transitions, sidewalk-grade evidence, and routes around Capitol Hill Station.">
+  <link rel="stylesheet" href="assets/css/document.css">
+</head>
+<body>
+  <header class="bar">
+    <a href="index.html">← Unverified ground</a>
+    <span>Case study</span>
+  </header>
+  <main>
+<h1>Unverified Ground</h1>
+<p>Siri Suwannatee · Wheelchair access, spatial SQL, and cartography · December 2026</p>
+<p>This study asks what the available data can tell a wheelchair user about routes from Capitol Hill Station to nearby destinations. Curb transitions, running slope, cross slope, and surface conditions can each affect whether a person can complete a trip. The current prototype examines crossing records and exposes the remaining gaps in that evidence.</p>
+<p>The park has the shortest modeled route of three destinations. That 169 m route crosses Nagle Place at a location mapped as unmarked in OpenStreetMap. Both modeled ends match the same nearby SDOT asset. Requiring a crossing field check excludes the path from the comparison because this project has no field observation for that location.</p>
+<h2>Three routes, three kinds of evidence</h2>
+<table><thead><tr><th>Origin and destination</th><th>Modeled distance</th><th>Evidence in the graph</th></tr></thead><tbody>
+<tr><td>West exit to Seattle Central College</td><td>246 m</td><td>Zero modeled crossings. Sidewalk grade is partially estimated.</td></tr>
+<tr><td>South exit to Cal Anderson Park</td><td>169 m</td><td>One modeled crossing. Both ends share a nearby asset candidate.</td></tr>
+<tr><td>North exit to Capitol Hill Library</td><td>About 474 m</td><td>Illustrative alignment. Slope and crossing attributes remain unverified.</td></tr>
+</tbody></table>
+<p>The field-check view searches the graph again with unchecked crossings excluded. Sidewalk conditions still require verification. The college endpoint is the mapped entrance approach.</p>
+<h2>Reconcile the two inventories</h2>
+<p>The SQL pipeline derives crossing endpoints from ordered OSM nodes, ranks nearby SDOT assets by distance, and checks whether the two chosen assets are distinct. It also checks for disagreement with OSM kerb tags. Of 40 crossing ways, 31 initially had two nearby ramp assignments at 8 m. Eleven had the same asset at both ends, and one pair conflicted with raised-kerb tags. Another crossing has a contradiction at one matched end. Nineteen remain as distinct ramp candidates without a recorded raised-kerb conflict. Review both the chosen radius and the crossing orientation before treating a candidate match as a usable design record.</p>
+<h2>Design decisions</h2>
+<p>The map keeps the same extent when the crossing rule changes. A quiet basemap leaves room for the three route lines and small crossing ticks. The library path is dashed from origin to destination and labeled illustrative. The route cards carry the same information in text for readers using a small screen or assistive technology.</p>
+<h2>Limits</h2>
+<p>The modeled sidewalk grades use SDOT street-block estimates where a match exists. Cross slope, curb geometry, surfacing, and elevator availability still require verification. The library alignment extends beyond the original corridor model and carries no joined slope estimates. Fieldwork should establish which curb transitions actually serve each crossing and record date, geometry, and condition.</p>
+  </main>
+  <footer class="foot">
+    <p><a href="index.html">Return to the map</a> · <a href="sql.html">Explore the SQL</a></p>
+  </footer>
+</body>
+</html>
