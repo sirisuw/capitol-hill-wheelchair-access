@@ -63,4 +63,3 @@ There are no project field checks. The mode switch applies a field-check require
 Source snapshot dated December 6, 2026. [Data provenance and reuse](data/README.md) covers OSM, SDOT and USGS. OSM data and the derived pedestrian graph are attributed to [OpenStreetMap contributors under ODbL](https://www.openstreetmap.org/copyright). Site code has no license grant selected yet.
 
 The optional `scripts/build_social.py` uses Pillow and Windows fonts to refresh the social card from the desktop capture. It is separate from the portable data build.
-
