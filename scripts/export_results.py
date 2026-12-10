@@ -182,7 +182,10 @@ def main() -> None:
         "route": summary,
         "reference_route": {"origin": origin, "destination": destination, "running_limit": RUNNING_LIMIT},
         "routes": routes,
-        "map_transform": {"coefficients": coefficients.tolist(), "max_error_m": maximum_error},
+        "map_transform": {
+            "coefficients": np.round(coefficients, 14).tolist(),
+            "max_error_m": round(maximum_error, 6),
+        },
     }
 
     temporary = OUT.with_suffix(".tmp")
