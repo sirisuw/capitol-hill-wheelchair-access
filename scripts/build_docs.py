@@ -1,4 +1,4 @@
-"""Render STORY.md and SQL.md as styled HTML pages for the site.
+"""Render the case study, SQL notes, and notebook download for the site.
 
 A browser will download or show raw Markdown, so the portfolio links must point at
 HTML. This is a deliberately small converter for the subset those documents use.
@@ -11,13 +11,14 @@ from __future__ import annotations
 import html
 import pathlib
 import re
+import shutil
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 LINK_MAP = {
-    "SQL.md": "sql.html",
-    "STORY.md": "case-study.html",
-    "README.md": "index.html",
+    "sql.md": "sql.html",
+    "case-study.md": "case-study.html",
+    "../arcgis/capitol_hill_access.ipynb": "assets/downloads/capitol_hill_access.ipynb",
 }
 
 TEMPLATE = """<!doctype html>
@@ -30,15 +31,16 @@ TEMPLATE = """<!doctype html>
   <link rel="stylesheet" href="assets/css/document.css">
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to content</a>
   <header class="bar">
-    <a href="index.html">← Unverified ground</a>
-    <span>{kicker}</span>
+    <a class="brand" href="index.html">Unverified Ground</a>
+    <nav aria-label="Project navigation">{navigation}</nav>
   </header>
-  <main>
+  <main id="main">
 {body}
   </main>
   <footer class="foot">
-    <p><a href="index.html">Return to the map</a> · <a href="sql.html">Explore the SQL</a></p>
+    <p>Siri Suwannatee · Capitol Hill Station, Seattle</p>
   </footer>
 </body>
 </html>
@@ -53,13 +55,15 @@ def inline(text: str) -> str:
 
     def image(match: re.Match) -> str:
         alt, src = match.group(1), match.group(2)
+        src = src.removeprefix("../docs/")
         return f'<img src="{src}" alt="{alt}" loading="lazy">'
 
     def link(match: re.Match) -> str:
         label, href = match.group(1), match.group(2)
-        href = LINK_MAP.get(href, href)
-        target = ' target="_blank" rel="noopener"' if href.startswith("http") else ""
-        return f'<a href="{href}"{target}>{label}</a>'
+        path, separator, fragment = href.partition("#")
+        href = LINK_MAP.get(path, path) + separator + fragment
+        download = " download" if href.endswith(".ipynb") else ""
+        return f'<a href="{href}"{download}>{label}</a>'
 
     text = re.sub(r"!\[([^\]]*)\]\(([^)]+)\)", image, text)
     text = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", link, text)
@@ -105,7 +109,9 @@ def convert(markdown: str) -> str:
         if heading:
             flush()
             level = len(heading.group(1))
-            out.append(f"<h{level}>{inline(heading.group(2))}</h{level}>")
+            label = heading.group(2)
+            anchor = re.sub(r"[^a-z0-9]+", "-", label.lower()).strip("-")
+            out.append(f'<h{level} id="{anchor}">{inline(label)}</h{level}>')
             i += 1
             continue
 
@@ -117,7 +123,7 @@ def convert(markdown: str) -> str:
             while i < len(lines) and lines[i].lstrip().startswith("|"):
                 rows.append(split_row(lines[i]))
                 i += 1
-            out.append("<table><thead><tr>" + "".join(f"<th>{inline(c)}</th>" for c in header) + "</tr></thead><tbody>")
+            out.append("<table><thead><tr>" + "".join(f'<th scope="col">{inline(c)}</th>' for c in header) + "</tr></thead><tbody>")
             for row in rows:
                 out.append("<tr>" + "".join(f"<td>{inline(c)}</td>" for c in row) + "</tr>")
             out.append("</tbody></table>")
@@ -150,20 +156,30 @@ def convert(markdown: str) -> str:
     return "\n".join(out)
 
 
-def render(source: pathlib.Path, target: pathlib.Path, title: str, kicker: str, description: str) -> None:
+def render(source: pathlib.Path, target: pathlib.Path, title: str, description: str) -> None:
     body = convert(source.read_text(encoding="utf-8-sig"))
-    page = TEMPLATE.format(title=title, body=body, kicker=kicker,
-                           description=description, source=source.name)
+    pages = [("index.html", "Interactive map"), ("case-study.html", "Case study"), ("sql.html", "SQL &amp; QA")]
+    links = []
+    for href, label in pages:
+        current = ' aria-current="page"' if href == target.name else ""
+        links.append(f'<a href="{href}"{current}>{label}</a>')
+    page = TEMPLATE.format(title=title, body=body, navigation="".join(links),
+                           description=description)
     target.write_text(page, encoding="utf-8")
     print(f"wrote {target.name} ({len(page):,} bytes)")
 
 
 def main() -> None:
+    notebook = ROOT / "arcgis" / "capitol_hill_access.ipynb"
+    downloads = ROOT / "docs" / "assets" / "downloads"
+    downloads.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(notebook, downloads / notebook.name)
+
     render(ROOT / "content" / "case-study.md", ROOT / "docs" / "case-study.html",
-           "Unverified ground — case study", "Case study",
+           "Case study | Unverified Ground",
            "A wheelchair-access study of curb transitions, sidewalk-grade evidence, and routes around Capitol Hill Station.")
     render(ROOT / "content" / "sql.md", ROOT / "docs" / "sql.html",
-           "Unverified ground — the SQL layer", "SQL layer",
+           "SQLite methods and QA | Unverified Ground",
            "Schema, queries and checks behind the Capitol Hill wheelchair-access prototype.")
 
 

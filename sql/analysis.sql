@@ -1,7 +1,7 @@
 -- Analytical queries for the Capitol Hill wheelchair-access prototype.
 --
 -- Run any block with:  sqlite3 build/capitol_hill.sqlite < sql/analysis.sql
--- scripts/export_results.py runs Q4-Q8 to produce results.js for the web map.
+-- scripts/export_results.py uses the same views to build results.js for the web map.
 --
 -- What each query demonstrates:
 --   Q1  UNION ALL inventory, one row per layer
@@ -12,6 +12,9 @@
 --   Q6  disagreement query: agency inventory vs crowd tags
 --   Q7  conditional aggregation over matched ramps
 --   Q8  aggregate over the current route (route_edges populated per request)
+--   Q9  crossing vertices in OSM way order for ArcGIS Pro
+--   Q10 distinct matched SDOT inventory records
+--   Q11 availability of estimated grade on non-crossing links
 
 -- Q1. Source inventory ------------------------------------------------------
 SELECT 'osm_nodes'       AS layer, COUNT(*) AS rows FROM osm_nodes
@@ -80,3 +83,29 @@ ORDER BY ends DESC;
 SELECT edges, links, crossing_edges, total_metres,
        estimated_links, unmeasured_links, steepest_grade
 FROM v_route_summary;
+
+-- Q9. Vertices for the ArcGIS Pro crossing evidence layer -------------------
+-- Multiple vertices per way. Group by way_id before constructing polylines.
+SELECT e.way_id, e.state, e.matched_ends, e.distinct_assets,
+       n.x, n.y
+FROM v_crossing_evidence AS e
+JOIN osm_way_nodes AS wn ON wn.way_id = e.way_id
+JOIN osm_nodes AS n ON n.id = wn.node_id
+ORDER BY e.way_id, wn.seq;
+
+-- Q10. Distinct SDOT inventory records selected by the endpoint match --------
+-- Includes any matched NORAMP records. Count asset rows and end matches separately.
+SELECT r.objectid, r.unitid, r.category, r.condition,
+       r.x, r.y, COUNT(*) AS end_matches
+FROM v_ramp_match AS m
+JOIN sdot_ramps AS r ON r.objectid = m.objectid
+GROUP BY r.objectid, r.unitid, r.category, r.condition, r.x, r.y
+ORDER BY r.objectid;
+
+-- Q11. Estimated street grade coverage on non-crossing links -----------------
+SELECT CASE WHEN grade IS NULL THEN 'unknown' ELSE 'estimated' END AS coverage,
+       COUNT(*) AS links
+FROM network_edges
+WHERE crossing = 0
+GROUP BY coverage
+ORDER BY coverage;

@@ -1,65 +1,54 @@
 # Unverified Ground
 
-A wheelchair-access mapping study by Siri Suwannatee, using spatial SQL and cartography to examine curb transitions, sidewalk-grade evidence, and connections from Capitol Hill Station to nearby destinations.
+Siri Suwannatee · Capitol Hill Station, Seattle
 
-[Open the local map](docs/index.html) · [Read the case study](content/case-study.md) · [Explore the SQL](content/sql.md)
+A wheelchair-access mapping study that uses SQLite, Python, and ArcGIS Pro to examine crossing records and modeled connections from Capitol Hill Station.
 
-![Desktop map](docs/assets/images/desktop.png)
+[Interactive map](docs/index.html) · [Case study](content/case-study.md) · [SQL methods and QA](content/sql.md) · [ArcGIS Pro workflow](arcgis/README.md)
 
-| Route | Model length | Evidence |
+![ArcGIS Pro map of Capitol Hill Station crossing evidence and modeled routes](docs/assets/images/arcgis-map.png)
+
+## Findings
+
+The shortest modeled route is **169 m to Cal Anderson Park**. The route crosses Nagle Place where the two modeled crossing ends match the same SDOT inventory record. The web map's field-check filter excludes that crossing because it has no field observation.
+
+| Trip from Capitol Hill Station | Distance | Evidence |
 |---|---:|---|
 | West exit to Seattle Central College | 246 m | Zero modeled crossings |
-| South exit to Cal Anderson Park | 169 m | One modeled crossing on Nagle Place |
-| North exit to Capitol Hill Library | About 474 m | Illustrative alignment with slope and crossings unverified |
+| South exit to Cal Anderson Park | 169 m | One crossing with a shared ramp candidate |
+| North exit to Capitol Hill Library | About 474 m | Illustrative alignment |
 
-At an 8 m search radius, 19 of 40 modeled crossings have two distinct SDOT ramp candidates and no raised-kerb conflict. Eleven reuse one candidate at both ends and two have a source conflict. The remaining eight rely on OSM kerb tags. Candidate matches require review by crossing direction and curb location.
+The 8 m match finds 19 crossings with two distinct ramp candidates, 11 with a shared candidate, and 2 source conflicts. The other 8 have OSM kerb evidence. The scope is 40 crossing ways and zero field checks.
 
-## Project structure
+## Reproduce the analysis
 
-```text
-docs/                   Deployable website
-  assets/js/            Map, router, generated graph and SQL results
-  assets/css/           Site and article styles
-  assets/images/        Current desktop, mobile, and social previews
-content/                Markdown sources for the case study and SQL article
-data/                   Archived source data and attribution
-scripts/                Build, export, and validation scripts
-sql/                    Schema, views, and analysis queries
-.github/workflows/      Validation and manual Pages deployment
-build/                  Local generated database, excluded from Git
-```
-
-## Build and check
-
-Use Python 3.12 or newer and Node.js 22 or newer.
+Use Python 3.12 or newer. Node.js 22 or newer runs the web routing checks.
 
 ```sh
 python -m pip install -r requirements.txt
 python scripts/build.py
-node --check docs/assets/js/map.js
-node --check docs/assets/js/router.js
 node scripts/test_router.cjs
-python -m http.server 8000 --directory docs
+python -m http.server 8000 --bind 127.0.0.1 --directory docs
 ```
 
-Open http://localhost:8000 after starting the server. The site also opens directly from `docs/index.html`. Basemap tiles load from USGS when a connection is available.
+Open [the local map](http://127.0.0.1:8000/) after starting the server, or open `docs/index.html` directly. The build creates the SQLite database, runs SQL QA, and regenerates the browser data and HTML articles. The web map loads USGS tiles when a connection is available.
 
-The build runs graph generation, SQLite import, export, SQL QA, article rendering, and site validation. QA checks crossing counts, distinct asset matches, source conflicts, distances, links, and agreement between the database and published results. It rolls back the radius experiment. The SQLite database is replaced after a successful import.
+For a desktop map, follow the [ArcGIS Pro workflow](arcgis/README.md). The notebook turns the same snapshot into crossing lines, estimated-grade links, matched curb inventory points, and station routes.
 
-On Windows with Microsoft Edge installed, run `node scripts/check_browser.cjs` for desktop and mobile layout checks, keyboard switching, missing-data handling, and refreshed preview images.
+## Repository structure
 
-Generated graph and result scripts are committed so readers can open the site immediately. Source dates come from snapshot metadata. CI rebuilds these files and checks for unexpected changes.
+| Path | Contents |
+|---|---|
+| `data/` | Archived source snapshots and [provenance](data/README.md) |
+| `sql/` | SQLite schema, evidence views, and analysis queries |
+| `scripts/` | Python build, data exports, and QA, plus browser checks |
+| `arcgis/` | ArcGIS Pro notebook and setup instructions |
+| `content/` | Case study and SQL article sources |
+| `docs/` | Deployable web map, rendered articles, and portfolio assets |
+| `build/` | Local generated SQLite database, excluded from Git |
 
-## GitHub Pages
+## Data and scope
 
-In the repository, choose Settings → Pages → Source → GitHub Actions. Run the **Deploy GitHub Pages** workflow from the Actions tab. It builds and validates the project, then uploads only `docs/`. The workflow is triggered manually.
+The study uses a **December 6, 2026** snapshot of OpenStreetMap and SDOT data. [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) provide the pedestrian graph data under ODbL. [Data provenance and reuse](data/README.md) lists the inputs and attribution. Grades are SDOT street-block estimates. Crossing direction, surface, clear width, cross slope, and elevator availability require field or operational checks.
 
-Private-repository Pages availability depends on the GitHub plan. Confirm the intended website visibility when enabling Pages. See [GitHub Pages workflow documentation](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages).
-
-## Scope and sources
-
-There are no project field checks. The mode switch applies a field-check requirement to crossings on the displayed paths. It recalculates paths under the crossing rule. The library extension is illustrative and retains unverified crossing topology and slope attributes. The college endpoint is an entrance approach. Elevator availability requires a separate check.
-
-Source snapshot dated December 6, 2026. [Data provenance and reuse](data/README.md) covers OSM, SDOT and USGS. OSM data and the derived pedestrian graph are attributed to [OpenStreetMap contributors under ODbL](https://www.openstreetmap.org/copyright). Site code has no license grant selected yet.
-
-The optional `scripts/build_social.py` uses Pillow and Windows fonts to refresh the social card from the desktop capture. It is separate from the portable data build.
+GitHub Actions validates pushes. The repository also has a manual GitHub Pages workflow that deploys `docs/` under the repository's Pages configuration.

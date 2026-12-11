@@ -1,29 +1,40 @@
-# Unverified Ground
+# What crossing records can tell us
 
-Siri Suwannatee · Wheelchair access, spatial SQL, and cartography · December 2026
+Siri Suwannatee · Capitol Hill Station, Seattle · December 2026
 
-This study asks what the available data can tell a wheelchair user about routes from Capitol Hill Station to nearby destinations. Curb transitions, running slope, cross slope, and surface conditions can each affect whether a person can complete a trip. The current prototype examines crossing records and exposes the remaining gaps in that evidence.
+The shortest modeled trip from Capitol Hill Station is the **169 m connection to Cal Anderson Park**. Its unmarked crossing on Nagle Place is also a good example of a data gap. The two modeled ends both match the same SDOT inventory record, and the study has no field observation for the crossing. When the web map requires field-checked crossings, the model excludes that connection.
 
-The park has the shortest modeled route of three destinations. That 169 m route crosses Nagle Place at a location mapped as unmarked in OpenStreetMap. Both modeled ends match the same nearby SDOT asset. Requiring a crossing field check excludes the path from the comparison because this project has no field observation for that location.
+## Three trips from the station
 
-## Three routes, three kinds of evidence
-
-| Origin and destination | Modeled distance | Evidence in the graph |
+| Modeled trip | Distance | Evidence in the graph |
 |---|---:|---|
-| West exit to Seattle Central College | 246 m | Zero modeled crossings. Sidewalk grade is partially estimated. |
-| South exit to Cal Anderson Park | 169 m | One modeled crossing. Both ends share a nearby asset candidate. |
-| North exit to Capitol Hill Library | About 474 m | Illustrative alignment. Slope and crossing attributes remain unverified. |
+| West exit to Seattle Central College | 246 m | Zero modeled crossings. Some links have estimated grade. The endpoint is an entrance approach. |
+| South exit to Cal Anderson Park | 169 m | One modeled crossing. Both ends match the same nearby SDOT record. |
+| North exit to Capitol Hill Library | About 474 m | Illustrative alignment. Crossing topology and slope need review. |
 
-The field-check view searches the graph again with unchecked crossings excluded. Sidewalk conditions still require verification. The college endpoint is the mapped entrance approach.
+The field-check view recalculates routes under the crossing rule and preserves the map extent for comparison. In this snapshot, the study has **zero field-checked crossings**. The college route can still appear because its modeled path has no crossing. Its sidewalk and elevator conditions remain unverified.
 
 ## Reconcile the two inventories
 
-The SQL pipeline derives crossing endpoints from ordered OSM nodes, ranks nearby SDOT assets by distance, and checks whether the two chosen assets are distinct. It also checks for disagreement with OSM kerb tags. Of 40 crossing ways, 31 initially had two nearby ramp assignments at 8 m. Eleven had the same asset at both ends, and one pair conflicted with raised-kerb tags. Another crossing has a contradiction at one matched end. Nineteen remain as distinct ramp candidates without a recorded raised-kerb conflict. Review both the chosen radius and the crossing orientation before treating a candidate match as a usable design record.
+SQLite orders each OSM crossing's vertices, identifies the two ends, and matches each end to its nearest SDOT inventory record within 8 m. The evidence view checks whether the same record was used twice and whether SDOT and OpenStreetMap disagree. Across 40 crossing ways, 19 have two distinct ramp candidates without a recorded raised-kerb conflict, 11 share one candidate, 2 have a source conflict, and 8 fall into OSM kerb-tag classes. A nearby record still needs to be checked against the intended curb and crossing direction. [SQL methods and QA](sql.md)
 
-## Design decisions
+## ArcGIS Pro
 
-The map keeps the same extent when the crossing rule changes. A quiet basemap leaves room for the three route lines and small crossing ticks. The library path is dashed from origin to destination and labeled illustrative. The route cards carry the same information in text for readers using a small screen or assistive technology.
+The desktop map uses the same December 6 source snapshot as the web map. Python reads the SQLite results, restores the local UTM origin, and writes four feature classes to an ArcGIS file geodatabase. Run the crossing cell first to see the results of the SQL query as lines on the map.
 
-## Limits
+![ArcGIS Pro map of crossings, inventory matches, estimated grade, and modeled routes near Capitol Hill Station](../docs/assets/images/arcgis-map.png)
 
-The modeled sidewalk grades use SDOT street-block estimates where a match exists. Cross slope, curb geometry, surfacing, and elevator availability still require verification. The library alignment extends beyond the original corridor model and carries no joined slope estimates. Fieldwork should establish which curb transitions actually serve each crossing and record date, geometry, and condition.
+| Desktop layer | What it shows |
+|---|---|
+| Crossing evidence | 40 OSM crossing ways colored by evidence state. |
+| Estimated street grade | 780 non-crossing network links, including links with unknown grades. The units are percent. |
+| Curb-ramp inventory matches | 43 distinct SDOT records selected for one or more crossing ends, including any records categorized as no ramp. |
+| Station routes | Two modeled routes and a dashed illustrative library alignment. |
+
+The notebook creates the four layers and applies the symbology. In the map above, dark points are inventory matches, thin lines are estimated grade links, and the thicker solid navy lines are the modeled station routes. Basemap sources appear on the map. Crossing and route data use [OpenStreetMap](https://www.openstreetmap.org/copyright) and [SDOT](https://www.seattle.gov/transportation/projects-and-programs/programs/pedestrian-program/sidewalk-accessibility-guide).
+
+[Download the ArcGIS Pro notebook](../arcgis/capitol_hill_access.ipynb)
+
+## What fieldwork would resolve
+
+Check the Nagle Place crossing first. Record which curb each asset serves, the direction it faces, its current condition, and the observation date. Sidewalk grades in the model are SDOT street-block averages used as a proxy. On-site measurements are still needed for running slope, cross slope, clear width, and surface conditions. Elevator availability requires a separate check.

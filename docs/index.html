@@ -8,6 +8,7 @@
   <meta property="og:title" content="Unverified Ground | Wheelchair access around Capitol Hill Station">
   <meta property="og:description" content="Wheelchair access around Capitol Hill Station, examined through curb-ramp records and route evidence.">
   <meta property="og:image" content="assets/images/social.png">
+  <meta property="og:image:alt" content="Capitol Hill Station route and crossing evidence map">
   <meta name="theme-color" content="#142c27">
   <link rel="stylesheet" href="assets/css/map.css">
   <script src="assets/js/network.js" defer></script>
@@ -16,6 +17,7 @@
   <script src="assets/js/map.js" defer></script>
 </head>
 <body data-scene="1">
+  <a class="skip-link" href="#comparison">Skip to the route map</a>
   <header class="hero">
     <div class="shell">
       <nav class="masthead" aria-label="Project navigation">
@@ -26,8 +28,8 @@
         <h1>Unverified<br>Ground<span>.</span></h1>
         <div>
           <p class="project-focus">Wheelchair access around Capitol Hill Station</p>
-          <p class="project-summary">Explore curb-ramp evidence on routes to the college, park, and library. See which crossings still need checking for wheelchair use.</p>
-          <small>Siri Suwannatee · Spatial SQL and cartography</small>
+          <p class="project-summary">Compare modeled trips to Seattle Central College, Cal Anderson Park, and Capitol Hill Library. See where crossing records agree and where field checks are still needed.</p>
+          <small>Siri Suwannatee · SQLite, Python, and ArcGIS Pro</small>
         </div>
       </div>
     </div>
@@ -51,7 +53,7 @@
             <div class="credit">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · SDOT · USGS</div>
           </div>
         </div>
-        <div class="map-key" aria-label="Crossing symbols"><span><i class="tick paired"></i>Two nearby ramp records</span><span><i class="tick ambiguous"></i>Shared record or source conflict</span><span><i class="tick osm"></i>Other inventory evidence</span></div>
+        <div class="map-key" aria-label="Crossing symbols"><span><i class="tick paired"></i>Two distinct ramp candidates</span><span><i class="tick ambiguous"></i>Shared record or source conflict</span><span><i class="tick osm"></i>Other inventory evidence</span></div>
       </div>
       <aside class="reader" aria-labelledby="route-title">
         <h2 id="route-title">Compare route evidence</h2>
@@ -65,7 +67,7 @@
     <section class="findings" aria-labelledby="findings-title">
       <div>
         <h2 id="findings-title">What the records can tell us</h2>
-        <p>The 169 m route to Cal Anderson Park includes an unmarked crossing on Nagle Place. The field-check rule excludes it because there is no field observation for that crossing. Its two modeled ends also match the same SDOT record.</p>
+        <p>The 169 m route to Cal Anderson Park includes an unmarked crossing on Nagle Place. The field-check rule excludes it because there is no field observation for that crossing. Both ends point to the same SDOT inventory record, so the crossing needs a curb-by-curb check.</p>
       </div>
       <dl class="numbers">
         <div><dt>Crossings in scope</dt><dd id="count-total">40</dd></div>
@@ -74,6 +76,17 @@
         <div><dt>Shared record or source conflict</dt><dd id="count-ambiguous">13</dd></div>
       </dl>
       <p class="small-print">Candidate matches use an 8 m radius. The SQL notes show how the count changes from 4 to 12 m.</p>
+    </section>
+    <section class="desktop-map" aria-labelledby="arcgis-title">
+      <div>
+        <h2 id="arcgis-title">From SQL to ArcGIS Pro</h2>
+        <p>The same crossing evidence also drives a desktop map with four layers. Explore the crossing classes, estimated street grade, SDOT inventory matches, and modeled station routes in ArcGIS Pro.</p>
+        <a class="text-link" href="case-study.html#arcgis-pro">See the map and workflow <span aria-hidden="true">→</span></a>
+      </div>
+      <figure>
+        <img src="assets/images/arcgis-map.png" alt="ArcGIS Pro map showing colored crossing evidence around Capitol Hill Station, two solid modeled routes, and a dashed illustrative library route" width="1240" height="1008" loading="lazy">
+        <figcaption>Four analysis layers in ArcGIS Pro. The dashed route to the library is illustrative.</figcaption>
+      </figure>
     </section>
     <footer><span>Siri Suwannatee · December 2026 data snapshot</span><a href="case-study.html">Read the case study</a><a href="sql.html">Explore the SQL</a></footer>
   </main>

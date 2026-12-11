@@ -1,4 +1,6 @@
 """Check site links, graph integrity, exported SQL counts, and snapshot date."""
+import ast
+from collections import Counter
 import json
 import math
 from pathlib import Path
@@ -69,5 +71,30 @@ for route in results["routes"]:
     assert abs(total - path["metres"]) < .001
     assert abs(total - route["metrics"]["total_metres"]) <= .051
 assert results["map_transform"]["max_error_m"] < .1
+# Verify the downloadable notebook against its source and the live SQLite schema.
+notebook_path = ROOT / "arcgis" / "capitol_hill_access.ipynb"
+download = SITE / "assets" / "downloads" / notebook_path.name
+assert download.read_bytes() == notebook_path.read_bytes()
+queries = {}
+for cell in json.loads(notebook_path.read_text(encoding="utf-8"))["cells"]:
+    if cell["cell_type"] != "code":
+        continue
+    for statement in ast.parse("".join(cell["source"])).body:
+        if isinstance(statement, ast.Assign) and isinstance(statement.targets[0], ast.Name):
+            name = statement.targets[0].id
+            if name.endswith("_sql"):
+                queries[name] = ast.literal_eval(statement.value)
+
+db.row_factory = sqlite3.Row
+vertices = db.execute(queries["crossing_sql"]).fetchall()
+state_by_way = {row["way_id"]: row["state"] for row in vertices}
+assert dict(Counter(state_by_way.values())) == counts
+assert min(Counter(row["way_id"] for row in vertices).values()) >= 2
+grade_rows = db.execute(queries["grade_sql"]).fetchall()
+assert len(grade_rows) == db.execute("SELECT COUNT(*) FROM network_edges WHERE crossing = 0").fetchone()[0]
+assert all((row["grade_pct"] is None) == (row["grade_class"] == "Unknown") for row in grade_rows)
+ramp_rows = db.execute(queries["ramp_sql"]).fetchall()
+assert len(ramp_rows) == db.execute("SELECT COUNT(DISTINCT objectid) FROM v_ramp_match").fetchone()[0]
+assert sum(row["end_matches"] for row in ramp_rows) == db.execute("SELECT COUNT(*) FROM v_ramp_match").fetchone()[0]
 db.close()
-print("Site links, graph edges, export counts, and source date passed.")
+print("Site links, graph edges, export counts, source date, and ArcGIS notebook queries passed.")

@@ -58,6 +58,12 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
   assert.ok(await js('document.body.textContent.toLowerCase().includes("distinct ramp pairs")'));
   await load('case-study.html');
   assert.ok(await js('document.body.textContent.includes("Reconcile the two inventories")'));
+  assert.ok(await js('document.getElementById("arcgis-pro")'));
+  assert.ok(await js('document.querySelector("[download]").href.endsWith(".ipynb")'));
+  for(const page of ["case-study.html","sql.html"]){
+    await load(page);
+    assert.ok(await js('document.documentElement.scrollWidth===document.documentElement.clientWidth'));
+  }
   await call('Network.enable');
   await call('Network.setBlockedURLs',{urls:['*network.js']});
   await load('index.html');

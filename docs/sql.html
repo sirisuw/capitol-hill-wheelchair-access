@@ -3,50 +3,60 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Unverified ground — the SQL layer</title>
+  <title>SQLite methods and QA | Unverified Ground</title>
   <meta name="description" content="Schema, queries and checks behind the Capitol Hill wheelchair-access prototype.">
   <link rel="stylesheet" href="assets/css/document.css">
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to content</a>
   <header class="bar">
-    <a href="index.html">← Unverified ground</a>
-    <span>SQL layer</span>
+    <a class="brand" href="index.html">Unverified Ground</a>
+    <nav aria-label="Project navigation"><a href="index.html">Interactive map</a><a href="case-study.html">Case study</a><a href="sql.html" aria-current="page">SQL &amp; QA</a></nav>
   </header>
-  <main>
-<h1>Crossing evidence in SQLite</h1>
-<p>The unit of analysis is an OSM crossing way. Each way has a first and last node. A separate matching view uses one row per crossing end.</p>
-<h2>From way nodes to ranked candidates</h2>
-<ul><li><code>v_crossing_ends</code> uses two <code>ROW_NUMBER()</code> windows to select the first and last nodes in way order.</li><li><code>v_ramp_candidates</code> joins SDOT assets to endpoints using squared distance in metres. <code>v_ramp_match</code> keeps the nearest asset within the configured radius, with an object ID tie-breaker.</li><li><code>v_crossing_evidence</code> aggregates both ends. It flags source conflicts before counting distinct candidates and identifies endpoints that share an asset.</li><li><code>v_ledger</code> counts crossing ways by evidence state. <code>scripts/export_results.py</code> publishes those results to the map.</li></ul>
-<h2>Find the shared asset assignments</h2>
-<p>This query identifies the 11 crossings where independent nearest-neighbor searches selected one asset twice at 8 m. Use the way IDs to inspect the source geometry.</p>
+  <main id="main">
+<h1 id="sqlite-methods-and-qa">SQLite methods and QA</h1>
+<p>The crossing evidence table uses <strong>one row per OSM crossing way</strong>. Matching runs at <strong>one row per crossing end</strong>. Keeping those two grains explicit prevents two nearby records from being counted as two crossings.</p>
+<h2 id="from-way-nodes-to-ranked-candidates">From way nodes to ranked candidates</h2>
+<ul><li><code>v_crossing_ends</code> uses two <code>ROW_NUMBER()</code> windows to select the first and last nodes in way order.</li><li><code>v_ramp_candidates</code> compares squared planar distances in metres. <code>v_ramp_match</code> keeps the nearest record inside the configured radius and uses the SDOT object ID to break ties.</li><li><code>v_crossing_evidence</code> assigns source conflicts before shared candidates. <code>v_ledger</code> rolls the resulting states up to crossing counts.</li></ul>
+<h2 id="find-crossings-that-share-one-inventory-record">Find crossings that share one inventory record</h2>
 <pre><code>SELECT way_id, MIN(objectid) AS shared_asset
 FROM v_ramp_match
 GROUP BY way_id
 HAVING COUNT(*) = 2
    AND COUNT(DISTINCT objectid) = 1
 ORDER BY way_id;</code></pre>
-<h2>Checks at the default 8 m radius</h2>
-<table><thead><tr><th>Result</th><th>Crossing ways</th></tr></thead><tbody>
-<tr><td>Two distinct SDOT ramp candidates with no raised-kerb conflict</td><td>19</td></tr>
-<tr><td>Same SDOT candidate at both ends</td><td>11</td></tr>
+<p>This query returns 11 ways at the default 8 m radius. Nagle Place on the route to Cal Anderson Park is one of them.</p>
+<h2 id="checks-at-the-default-8-m-radius">Checks at the default 8 m radius</h2>
+<table><thead><tr><th scope="col">Evidence state</th><th scope="col">Crossing ways</th></tr></thead><tbody>
+<tr><td>Two distinct SDOT ramp candidates without a recorded raised-kerb conflict</td><td>19</td></tr>
+<tr><td>Shared candidate</td><td>11</td></tr>
 <tr><td>Source conflict</td><td>2</td></tr>
 <tr><td>OSM lowered or flush kerbs at both ends</td><td>5</td></tr>
 <tr><td>OSM raised kerb</td><td>3</td></tr>
-<tr><td>Total</td><td>40</td></tr>
+<tr><td><strong>Total</strong></td><td><strong>40</strong></td></tr>
 </tbody></table>
-<p>The park crossing is among the shared candidates. A proximity match is a lead for checking the crossing, and it does not establish which curb the asset serves.</p>
-<h2>Sensitivity to the search radius</h2>
-<table><thead><tr><th>Match radius</th><th>Distinct ramp pairs without raised-kerb conflict</th></tr></thead><tbody>
+<h2 id="sensitivity-to-match-radius">Sensitivity to match radius</h2>
+<table><thead><tr><th scope="col">Radius</th><th scope="col">Distinct ramp pairs without a recorded raised-kerb conflict</th></tr></thead><tbody>
 <tr><td>4 m</td><td>10</td></tr>
 <tr><td>6 m</td><td>18</td></tr>
 <tr><td>8 m</td><td>19</td></tr>
 <tr><td>10 m</td><td>20</td></tr>
 <tr><td>12 m</td><td>21</td></tr>
 </tbody></table>
-<p>The 8 m value is an analysis parameter. Candidates still need review by crossing direction and curb location. The QA script checks the ledger total, both endpoints per way, the match radius, and the distinct-asset and raised-kerb rules. This batch uses the December 2026 source snapshot.</p>
+<p>The QA script checks that every way has two ends, the ledger reconciles to 40 ways, and all selected matches fall within the active radius. The sensitivity run restores the default radius afterward. The analysis uses the December 6, 2026 source snapshot.</p>
+<h2 id="export-crossing-lines-for-arcgis-pro">Export crossing lines for ArcGIS Pro</h2>
+<p>Joining back to the ordered vertices gives Python the coordinates needed to draw the full crossing geometry. Group by <code>way_id</code> in Python so the output has 40 features even though the SQL query returns multiple rows for each way.</p>
+<pre><code>SELECT e.way_id, e.state, e.matched_ends, e.distinct_assets,
+       n.x, n.y
+FROM v_crossing_evidence AS e
+JOIN osm_way_nodes AS wn ON wn.way_id = e.way_id
+JOIN osm_nodes AS n ON n.id = wn.node_id
+ORDER BY e.way_id, wn.seq;</code></pre>
+<p>The stored coordinates are offsets in metres. The notebook adds the origin from the network export before assigning NAD83 / UTM zone 10N (EPSG:26910). It groups 65 end matches into 43 distinct SDOT records for the point layer, and retains unknown grades for the non-crossing links.</p>
+<p><a href="case-study.html#arcgis-pro">Desktop workflow</a> · <a href="assets/downloads/capitol_hill_access.ipynb" download>Download the ArcGIS Pro notebook</a></p>
   </main>
   <footer class="foot">
-    <p><a href="index.html">Return to the map</a> · <a href="sql.html">Explore the SQL</a></p>
+    <p>Siri Suwannatee · Capitol Hill Station, Seattle</p>
   </footer>
 </body>
 </html>

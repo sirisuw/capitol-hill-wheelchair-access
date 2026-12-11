@@ -1,17 +1,14 @@
-# Crossing evidence in SQLite
+# SQLite methods and QA
 
-The unit of analysis is an OSM crossing way. Each way has a first and last node. A separate matching view uses one row per crossing end.
+The crossing evidence table uses **one row per OSM crossing way**. Matching runs at **one row per crossing end**. Keeping those two grains explicit prevents two nearby records from being counted as two crossings.
 
 ## From way nodes to ranked candidates
 
 - `v_crossing_ends` uses two `ROW_NUMBER()` windows to select the first and last nodes in way order.
-- `v_ramp_candidates` joins SDOT assets to endpoints using squared distance in metres. `v_ramp_match` keeps the nearest asset within the configured radius, with an object ID tie-breaker.
-- `v_crossing_evidence` aggregates both ends. It flags source conflicts before counting distinct candidates and identifies endpoints that share an asset.
-- `v_ledger` counts crossing ways by evidence state. `scripts/export_results.py` publishes those results to the map.
+- `v_ramp_candidates` compares squared planar distances in metres. `v_ramp_match` keeps the nearest record inside the configured radius and uses the SDOT object ID to break ties.
+- `v_crossing_evidence` assigns source conflicts before shared candidates. `v_ledger` rolls the resulting states up to crossing counts.
 
-## Find the shared asset assignments
-
-This query identifies the 11 crossings where independent nearest-neighbor searches selected one asset twice at 8 m. Use the way IDs to inspect the source geometry.
+## Find crossings that share one inventory record
 
 ```sql
 SELECT way_id, MIN(objectid) AS shared_asset
@@ -22,22 +19,22 @@ HAVING COUNT(*) = 2
 ORDER BY way_id;
 ```
 
+This query returns 11 ways at the default 8 m radius. Nagle Place on the route to Cal Anderson Park is one of them.
+
 ## Checks at the default 8 m radius
 
-| Result | Crossing ways |
+| Evidence state | Crossing ways |
 |---|---:|
-| Two distinct SDOT ramp candidates with no raised-kerb conflict | 19 |
-| Same SDOT candidate at both ends | 11 |
+| Two distinct SDOT ramp candidates without a recorded raised-kerb conflict | 19 |
+| Shared candidate | 11 |
 | Source conflict | 2 |
 | OSM lowered or flush kerbs at both ends | 5 |
 | OSM raised kerb | 3 |
-| Total | 40 |
+| **Total** | **40** |
 
-The park crossing is among the shared candidates. A proximity match is a lead for checking the crossing, and it does not establish which curb the asset serves.
+## Sensitivity to match radius
 
-## Sensitivity to the search radius
-
-| Match radius | Distinct ramp pairs without raised-kerb conflict |
+| Radius | Distinct ramp pairs without a recorded raised-kerb conflict |
 |---|---:|
 | 4 m | 10 |
 | 6 m | 18 |
@@ -45,4 +42,21 @@ The park crossing is among the shared candidates. A proximity match is a lead fo
 | 10 m | 20 |
 | 12 m | 21 |
 
-The 8 m value is an analysis parameter. Candidates still need review by crossing direction and curb location. The QA script checks the ledger total, both endpoints per way, the match radius, and the distinct-asset and raised-kerb rules. This batch uses the December 2026 source snapshot.
+The QA script checks that every way has two ends, the ledger reconciles to 40 ways, and all selected matches fall within the active radius. The sensitivity run restores the default radius afterward. The analysis uses the December 6, 2026 source snapshot.
+
+## Export crossing lines for ArcGIS Pro
+
+Joining back to the ordered vertices gives Python the coordinates needed to draw the full crossing geometry. Group by `way_id` in Python so the output has 40 features even though the SQL query returns multiple rows for each way.
+
+```sql
+SELECT e.way_id, e.state, e.matched_ends, e.distinct_assets,
+       n.x, n.y
+FROM v_crossing_evidence AS e
+JOIN osm_way_nodes AS wn ON wn.way_id = e.way_id
+JOIN osm_nodes AS n ON n.id = wn.node_id
+ORDER BY e.way_id, wn.seq;
+```
+
+The stored coordinates are offsets in metres. The notebook adds the origin from the network export before assigning NAD83 / UTM zone 10N (EPSG:26910). It groups 65 end matches into 43 distinct SDOT records for the point layer, and retains unknown grades for the non-crossing links.
+
+[Desktop workflow](case-study.md#arcgis-pro) · [Download the ArcGIS Pro notebook](../arcgis/capitol_hill_access.ipynb)
