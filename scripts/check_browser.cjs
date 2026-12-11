@@ -44,6 +44,25 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
   const map=await js('document.querySelector("svg").getAttribute("viewBox")');
   const tiles=await js('[...document.images].filter(i=>i.naturalWidth>0).length');
   console.log('USGS tiles loaded',tiles);
+
+  assert.equal(await js('document.querySelectorAll(".profile-strip").length'),2);
+  assert.match(await js('document.querySelector(".route-profile[data-profile=west] p").textContent'),/80\.2%/);
+  assert.match(await js('document.querySelector(".route-profile[data-profile=park] p").textContent'),/10\.0%/);
+  assert.ok(await js('document.querySelector(".route-profile[data-profile=park] .profile-crossing")!==null'));
+  await js('document.querySelector("#show-nagle").click()');
+  assert.equal(await js('document.querySelectorAll(".cluster-site").length'),21);
+  assert.equal(await js('document.querySelectorAll(".cluster-site.grouped").length'),7);
+  assert.equal(await js('document.querySelectorAll(".cluster-badge").length'),2);
+  assert.match(await js('document.querySelector("#cluster-detail").textContent'),/No in-person observation/);
+  assert.match(await js('document.querySelector("#cluster-detail").textContent'),/Aerial review/);
+  if(process.env.CAPITOL_HILL_CLUSTER_QA){
+    await js('window.scrollTo(0,0)');
+    await shot(process.env.CAPITOL_HILL_CLUSTER_QA,1360,1730);
+  }
+  await js('document.querySelector("[data-cluster]").click()');
+  assert.equal(await js('document.querySelector("[data-cluster]").getAttribute("aria-pressed")'),"true");
+  await js('document.querySelector("#show-clusters").click()');
+  await js('window.scrollTo(0,0)');
   await shot('assets/images/desktop.png',1360,1070);
   await js('document.querySelector(`[data-route="park"]`).click()');
   assert.equal(await js('document.querySelectorAll(".route").length'),1);
@@ -76,6 +95,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
   await call('Input.dispatchKeyEvent',{type:'keyUp',key:' ',code:'Space',windowsVirtualKeyCode:32});
   await wait(180);
   assert.equal(await js('document.body.dataset.scene'),'2');
+  assert.match(await js('document.querySelector(".route-profile[data-profile=park] p").textContent'),/No modeled path/);
   assert.equal(await js('document.querySelector("#map").dataset.focused'),'');
   assert.equal(await js('document.querySelectorAll(".walk.excluded").length'),1);
   assert.equal(await js('document.querySelector("svg").getAttribute("viewBox")'),map);

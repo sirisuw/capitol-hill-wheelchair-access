@@ -7,6 +7,8 @@
   const scaleBar = document.getElementById("scale-bar");
   const gradeToggle = document.getElementById("show-grades");
   const gradeDetail = document.getElementById("grade-detail");
+  const clusterToggle = document.getElementById("show-clusters");
+  const clusterDetail = document.getElementById("cluster-detail");
   const resetMap = document.getElementById("reset-map");
   const crossingDetail = document.getElementById("crossing-detail");
   if (!map || !tiles || !overlay) return;
@@ -70,7 +72,7 @@
   if (!network || !routing || !results?.routes || !results.map_transform) {
     document.getElementById("view-note").textContent =
       "The map data could not be loaded. Reload the page to try again.";
-    document.querySelectorAll("[data-mode], #show-grades").forEach(button => { button.disabled = true; });
+    document.querySelectorAll("[data-mode], #show-grades, #show-clusters, #show-nagle").forEach(button => { button.disabled = true; });
     return;
   }
 
@@ -82,6 +84,20 @@
     {key: "north", node: "3969477753", name: "North entrance", sub: "Broadway & John", lon: -122.320598, lat: 47.61978, dx: 13, dy: -12, offset: 6}
   ];
   const edgeById = new Map(network.edges.map(edge => [edge.id, edge]));
+  const crossingsByWay = new Map(results.crossings.map(row => [row.way_id, row]));
+  // Only observations from a field visit can supply positive or negative routing flags.
+  const routingNetwork = {
+    ...network,
+    edges: network.edges.map(edge => {
+      const outcome = crossingsByWay.get(edge.way)?.field_review?.outcome;
+      if (!edge.crossing || !outcome) return edge;
+      return {
+        ...edge,
+        rampVerifiedPresent: outcome === "both_transitions_observed",
+        rampVerifiedAbsent: outcome === "barrier_reported"
+      };
+    })
+  };
   const baseline = specification => specification.path ? {
     ...specification.path, edges: specification.path.edges.map(id => edgeById.get(id))
   } : null;
@@ -89,7 +105,15 @@
   const active = new Map(specifications.map(spec => [spec.key, baseline(spec)]));
   const position = id => toLonLat(network.nodes[id]);
   const point = id => px(...position(id));
-  const crossingsByWay = new Map(results.crossings.map(row => [row.way_id, row]));
+  const clusterData = results.crossing_clusters;
+  const clusterOf = new Map(clusterData.groups.flatMap(group => group.ways.map(way => [way, group.id])));
+  const fieldLabels = {
+    barrier_reported: "Barrier reported",
+    both_transitions_observed: "Both serving transitions observed",
+    one_end_observed: "One end observed",
+    inconclusive: "Inconclusive visit"
+  };
+  let selectedCluster = null;
   const crossingLabels = {
     assessed_present: "Two distinct ramp candidates",
     shared_candidate: "Both ends match the same inventory record",
@@ -149,6 +173,7 @@
     const ox = cw / 2 - centerX * s;
     const oy = ch / 2 - centerY * s;
     const showGrade = gradeToggle.checked;
+    const showClusters = clusterToggle.checked;
 
     tiles.style.transform = `translate(${ox}px, ${oy}px) scale(${s})`;
     overlay.style.width = (W * s) + "px";
@@ -164,6 +189,7 @@
       el("desc", {id: "map-desc"},
         (focusedRoute ? "Focused on " + specifications.find(spec => spec.key === focusedRoute).title + ". " : "") +
         (showGrade ? "Colored links show estimated street grade. " : "Crossing symbols show inventory evidence. ") +
+        (showClusters ? "Crossing groups show where inventory evidence needs review. " : "") +
         "The dashed library alignment is illustrative.")
     );
 
@@ -184,8 +210,8 @@
       }
     }
 
-    // every mapped crossing, coloured by what the evidence says
-    if (!showGrade) {
+    // Every modeled crossing, colored by its inventory state.
+    if (!showGrade && !showClusters) {
       const byWay = new Map();
       for (const edge of network.edges) {
         if (!edge.crossing) continue;
@@ -261,6 +287,28 @@
       overlay.append(strokes, hits);
     }
 
+    if (showClusters) {
+      for (const [way, coords] of Object.entries(clusterData.sites)) {
+        const [cx, cy] = px(...toLonLat(coords));
+        const group = clusterOf.get(way);
+        const marker = el("circle", {
+          cx, cy, r: u(way === selectedCrossing ? 6 : 4.5),
+          class: "cluster-site " + (group ? "grouped" : "ungrouped"),
+          "data-crossing-way": way, "stroke-width": u(1.7),
+          opacity: selectedCluster && group !== selectedCluster ? .22 : 1
+        });
+        overlay.append(marker);
+      }
+      for (const group of clusterData.groups) {
+        const [x, y] = px(...toLonLat(group.center));
+        const opacity = selectedCluster && selectedCluster !== group.id ? .32 : 1;
+        overlay.append(el("text", {
+          x: x - u(12), y: y - u(10), "text-anchor": "end", class: "cluster-badge", "font-size": u(13),
+          "stroke-width": u(3), opacity
+        }, "Group " + group.id));
+      }
+    }
+
     // places
     const narrow = map.clientWidth < 560;
     for (const place of places) {
@@ -324,12 +372,80 @@
   }
 
   gradeToggle.addEventListener("change", () => {
-    document.getElementById("crossing-panel").hidden = gradeToggle.checked;
+    updateEvidencePanels();
     document.getElementById("grade-panel").hidden = !gradeToggle.checked;
     selectedGrade = null;
     gradeDetail.textContent = gradePrompt;
     render();
   });
+  function updateEvidencePanels() {
+    document.getElementById("crossing-panel").hidden = gradeToggle.checked || clusterToggle.checked;
+    document.getElementById("cluster-panel").hidden = !clusterToggle.checked;
+  }
+
+  const clusterButtons = clusterData.groups.map(group => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.dataset.cluster = group.id;
+    button.setAttribute("aria-pressed", "false");
+    button.textContent = "Group " + group.id + " · " + group.ways.length + " crossings";
+    button.addEventListener("click", () => {
+      selectedCluster = selectedCluster === group.id ? null : group.id;
+      for (const item of clusterButtons) {
+        item.setAttribute("aria-pressed", String(Number(item.dataset.cluster) === selectedCluster));
+      }
+      clusterDetail.textContent = selectedCluster ? button.textContent : "";
+      focusRoute(null);
+    });
+    return button;
+  });
+  document.getElementById("cluster-buttons").append(...clusterButtons);
+  document.getElementById("cluster-summary").textContent =
+    clusterData.groups.length + " groups · " + clusterData.ungrouped.length + " ungrouped of " +
+    clusterData.total_flagged + " flagged crossings · " + clusterData.radius_m +
+    " m search distance, minimum " + clusterData.min_crossings + " crossings";
+  clusterToggle.addEventListener("change", () => {
+    selectedCluster = null;
+    clusterDetail.textContent = clusterToggle.checked ? "Select a crossing point to inspect its evidence." : "";
+    for (const button of clusterButtons) button.setAttribute("aria-pressed", "false");
+    updateEvidencePanels();
+    if (clusterToggle.checked) focusRoute(null);
+    else render();
+  });
+
+  function showCrossingEvidence(crossing, target) {
+    const records = crossing.ends.filter(end => end.metres !== null)
+      .map(end => end.role + ": " + end.metres + " m to inventory match");
+    const summary = crossingLabels[crossing.state] + " · " +
+      (records.join(" · ") || "No nearby inventory match");
+    const field = crossing.field_review;
+    const fieldText = field ?
+      fieldLabels[field.outcome] + " · " + field.observed_ends + " of 2 ends · " + field.observed_at :
+      "No in-person observation";
+    target.textContent = summary + " · " + fieldText;
+    const imagery = crossing.imagery_review;
+    if (imagery) {
+      target.append(document.createElement("br"), "Aerial review: " + imagery.finding + " " + imagery.limitations + " ");
+      const source = document.createElement("a");
+      source.href = imagery.source_url;
+      source.textContent = "View USGS imagery";
+      target.append(source);
+    }
+  }
+
+  document.getElementById("show-nagle").addEventListener("click", () => {
+    const crossing = crossingsByWay.get("859084706");
+    if (!crossing) return;
+    if (!clusterToggle.checked) clusterToggle.click();
+    selectedCrossing = crossing.way_id;
+    selectedCluster = null;
+    for (const button of clusterButtons) button.setAttribute("aria-pressed", "false");
+    showCrossingEvidence(crossing, clusterDetail);
+    focusRoute(null);
+    clusterToggle.focus({preventScroll: true});
+    map.scrollIntoView({block: "nearest"});
+  });
+
   overlay.addEventListener("click", event => {
     const edge = edgeById.get(event.target.dataset.gradeEdge);
     const crossing = crossingsByWay.get(event.target.dataset.crossingWay);
@@ -338,12 +454,9 @@
       gradeDetail.textContent = (edge.street || "Network link") +
         " · Estimated grade " + gradeLabel(edge.grade) + " · " + Math.round(edge.metres) + " m link";
       render();
-    } else if (!gradeToggle.checked && crossing) {
+    } else if (crossing) {
       selectedCrossing = crossing.way_id;
-      const records = crossing.ends.filter(end => end.metres !== null)
-        .map(end => end.role + ": " + end.metres + " m to inventory match");
-      crossingDetail.textContent = crossingLabels[crossing.state] +
-        " · " + (records.join(" · ") || "No nearby inventory match");
+      showCrossingEvidence(crossing, clusterToggle.checked ? clusterDetail : crossingDetail);
       render();
     }
   });
@@ -358,11 +471,57 @@
     frame = window.requestAnimationFrame?.(render);
   });
 
+  function renderProfiles() {
+    const profiles = specifications.filter(spec => !spec.illustrative).map(spec => {
+      const route = active.get(spec.key);
+      const article = document.createElement("article");
+      article.className = "route-profile";
+      article.dataset.profile = spec.key;
+      const title = document.createElement("h3");
+      title.textContent = spec.exit + " → " + spec.title;
+      article.append(title);
+      const notes = document.createElement("p");
+      if (!route) {
+        notes.textContent = "No modeled path under the current crossing rule.";
+        article.append(notes);
+        return article;
+      }
+
+      const summary = routing.describe(route);
+      const knownMetres = summary.measuredMetres + summary.estimatedMetres;
+      const coverage = summary.walkMetres ? (100 * knownMetres / summary.walkMetres).toFixed(1) + "%" : "N/A";
+      notes.textContent = Math.round(route.metres) + " m total · " + coverage +
+        " of non-crossing distance has grade evidence · " + summary.crossings.size +
+        (summary.crossings.size === 1 ? " modeled crossing" : " modeled crossings");
+      const distances = document.createElement("div");
+      distances.className = "profile-axis";
+      for (const label of ["0% · Exit", "50%", "100% · Destination"]) {
+        const tick = document.createElement("span");
+        tick.textContent = label;
+        distances.append(tick);
+      }
+      const strip = document.createElement("div");
+      strip.className = "profile-strip";
+      strip.setAttribute("role", "img");
+      strip.setAttribute("aria-label", title.textContent + ". " + notes.textContent);
+      for (const edge of route.edges) {
+        const segment = document.createElement("span");
+        segment.className = edge.crossing ? "profile-crossing" : "grade-" + gradeBand(edge.grade);
+        segment.style.flexGrow = edge.metres;
+        segment.title = edge.crossing ? "Modeled crossing" : "Estimated grade " + gradeLabel(edge.grade);
+        strip.append(segment);
+      }
+      article.append(notes, strip, distances);
+      return article;
+    });
+    document.getElementById("route-profiles").replaceChildren(...profiles);
+  }
+
   const modeButtons = [...document.querySelectorAll("[data-mode]")];
   function setMode(mode) {
     for (const spec of specifications) {
       const path = spec.illustrative ? baseline(spec) : routing.makeRouter({
-        ...network, origin: spec.origin, destination: spec.destination
+        ...routingNetwork, origin: spec.origin, destination: spec.destination
       })(mode === "2" ? {assumption: "pessimistic", running: Infinity} : null);
       active.set(spec.key, path);
     }
@@ -416,6 +575,7 @@
       return card;
     });
     document.getElementById("walks").replaceChildren(...items);
+    renderProfiles();
     focusRoute(focusedRoute && active.get(focusedRoute) ? focusedRoute : null);
   }
 

@@ -85,6 +85,33 @@ class CrossingEvidenceTests(unittest.TestCase):
         self.assertEqual((row["matched_ends"], row["distinct_assets"]), (2, 1))
         self.assertEqual(row["state"], "shared_candidate")
 
+    def test_imagery_never_counts_as_field_evidence(self):
+        self.crossing()
+        self.db.execute("""
+            INSERT INTO crossing_imagery_reviews VALUES
+            ('img', 'w', '2026-12-10', NULL, 'NAIP', 'https://example.org',
+             'Street visible', 'Curb unclear')
+        """)
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM v_crossing_imagery_status").fetchone()[0], 1)
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM v_crossing_field_status").fetchone()[0], 0)
+
+    def test_latest_visit_preserves_distinct_end_outcomes(self):
+        self.crossing()
+        insert = """
+            INSERT INTO field_crossing_ends
+            (visit_id, way_id, end_role, observed_at, curb_type, serves_crossing)
+            VALUES (?, 'w', ?, ?, ?, ?)
+        """
+        self.db.executemany(insert, [
+            ('first', 'A', '2026-12-01', 'ramp', 'yes'),
+            ('first', 'B', '2026-12-01', 'flush', 'yes'),
+        ])
+        self.assertEqual(self.db.execute("SELECT observed_ends, outcome FROM v_crossing_field_status").fetchone()[:],
+                         (2, "both_transitions_observed"))
+        self.db.execute(insert, ('second', 'B', '2026-12-02', 'raised', 'no'))
+        self.assertEqual(self.db.execute("SELECT observed_ends, outcome FROM v_crossing_field_status").fetchone()[:],
+                         (1, "barrier_reported"))
+
     def test_route_cannot_reference_nonexistent_edge(self):
         with self.assertRaises(sqlite3.IntegrityError):
             self.db.execute("INSERT INTO route_edges(edge_id) VALUES ('absent')")

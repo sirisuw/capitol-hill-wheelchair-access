@@ -11,12 +11,16 @@ Out:  build/capitol_hill.sqlite
 """
 from __future__ import annotations
 
+import csv
+from datetime import datetime
 import json
+import math
 import os
 import pathlib
 import sqlite3
 import tempfile
 import xml.etree.ElementTree as ET
+from urllib.parse import urlsplit
 
 import numpy as np
 from build_data import load_layer
@@ -93,6 +97,61 @@ def epoch_to_date(value):
         return datetime.fromtimestamp(int(value) / 1000, tz=timezone.utc).date().isoformat()
     except Exception:
         return None
+
+
+FIELD_COLUMNS = (
+    "visit_id", "way_id", "end_role", "observed_at", "curb_type", "serves_crossing",
+    "running_slope_pct", "cross_slope_pct", "clear_width_cm", "lip_mm",
+    "detectable_warning", "surface", "obstruction", "photo_id", "notes",
+)
+IMAGERY_COLUMNS = (
+    "review_id", "way_id", "reviewed_on", "imagery_date", "source", "source_url",
+    "finding", "limitations",
+)
+
+
+def read_observations(filename, columns):
+    with (DATA / filename).open(encoding="utf-8-sig", newline="") as source:
+        reader = csv.DictReader(source)
+        if reader.fieldnames != list(columns):
+            raise ValueError(f"{filename}: unexpected columns")
+        for row in reader:
+            if None in row or any(value is None for value in row.values()):
+                raise ValueError(f"{filename}:{reader.line_num}: malformed row")
+            yield reader.line_num, {key: value.strip() or None for key, value in row.items()}
+
+
+def load_observations(con):
+    end_keys = set(con.execute("SELECT way_id, end_role FROM v_crossing_end_nodes"))
+    ways = {way for way, _ in end_keys}
+    for line, row in read_observations("field_crossing_ends.csv", FIELD_COLUMNS):
+        try:
+            if (row["way_id"], row["end_role"]) not in end_keys or not row["visit_id"]:
+                raise ValueError("expected a valid crossing end and visit ID")
+            datetime.fromisoformat(row["observed_at"])
+            for key in ("running_slope_pct", "cross_slope_pct", "clear_width_cm", "lip_mm"):
+                if row[key] is not None:
+                    row[key] = float(row[key])
+                    if not math.isfinite(row[key]):
+                        raise ValueError(f"{key} must be finite")
+            con.execute("INSERT INTO field_crossing_ends VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                        [row[column] for column in FIELD_COLUMNS])
+        except (ValueError, TypeError, sqlite3.IntegrityError) as error:
+            raise ValueError(f"field_crossing_ends.csv:{line}: {error}") from error
+    for line, row in read_observations("crossing_imagery_reviews.csv", IMAGERY_COLUMNS):
+        try:
+            if row["way_id"] not in ways or not row["review_id"]:
+                raise ValueError("expected a valid crossing and imagery review ID")
+            datetime.fromisoformat(row["reviewed_on"])
+            source_url = urlsplit(row["source_url"] or "")
+            if source_url.scheme not in ("http", "https") or not source_url.hostname:
+                raise ValueError("expected an http or https source URL")
+            if row["imagery_date"]:
+                datetime.fromisoformat(row["imagery_date"])
+            con.execute("INSERT INTO crossing_imagery_reviews VALUES (?,?,?,?,?,?,?,?)",
+                        [row[column] for column in IMAGERY_COLUMNS])
+        except (ValueError, TypeError, sqlite3.IntegrityError) as error:
+            raise ValueError(f"crossing_imagery_reviews.csv:{line}: {error}") from error
 
 
 def main() -> None:
@@ -175,6 +234,7 @@ def main() -> None:
         ("origin", network["origin"]),
         ("destination", network["destination"]),
     ])
+    load_observations(con)
     con.commit()
 
     summary = {

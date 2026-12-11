@@ -55,6 +55,19 @@ assert counts.get("shared_candidate", 0) + counts.get("source_conflict", 0) == r
 assert results["generated"] == db.execute("SELECT value FROM meta WHERE key='source_snapshot'").fetchone()[0]
 for crossing in results["crossings"]:
     assert sorted(end["role"] for end in crossing["ends"]) == ["A", "B"]
+field_count = db.execute("SELECT COUNT(*) FROM v_crossing_field_status WHERE observed_ends = 2").fetchone()[0]
+assert results["counts"]["field_checked"] == field_count
+imagery = {row[0]: row[1] for row in db.execute("SELECT way_id, review_id FROM v_crossing_imagery_status")}
+assert imagery == {row["way_id"]: row["imagery_review"]["review_id"]
+                   for row in results["crossings"] if row["imagery_review"]}
+clusters = results["crossing_clusters"]
+members = [way for group in clusters["groups"] for way in group["ways"]] + clusters["ungrouped"]
+assert len(members) == len(set(members)) == clusters["total_flagged"]
+assert set(members) == set(clusters["sites"]) == {
+    row["way_id"] for row in results["crossings"] if row["state"] != "assessed_present"
+}
+assert all(len(group["ways"]) >= clusters["min_crossings"] for group in clusters["groups"])
+
 by_id = {edge["id"]: edge for edge in network["edges"]}
 for route in results["routes"]:
     path = route["path"]

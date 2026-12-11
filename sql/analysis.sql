@@ -109,3 +109,11 @@ FROM network_edges
 WHERE crossing = 0
 GROUP BY coverage
 ORDER BY coverage;
+
+-- Q12. Compare desktop imagery and field evidence at Nagle Place ------------
+SELECT e.way_id, e.state AS inventory_state, f.observed_ends, f.outcome,
+       i.reviewed_on, i.imagery_date, i.source, i.finding, i.limitations
+FROM v_crossing_evidence AS e
+LEFT JOIN v_crossing_field_status AS f USING (way_id)
+LEFT JOIN v_crossing_imagery_status AS i USING (way_id)
+WHERE e.way_id = '859084706';

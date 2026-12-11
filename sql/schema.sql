@@ -14,6 +14,11 @@
 PRAGMA journal_mode = WAL;
 PRAGMA foreign_keys = ON;
 
+DROP VIEW IF EXISTS v_crossing_field_status;
+DROP VIEW IF EXISTS v_crossing_imagery_status;
+DROP TABLE IF EXISTS field_crossing_ends;
+DROP TABLE IF EXISTS crossing_imagery_reviews;
+
 DROP VIEW IF EXISTS v_route_summary;
 DROP VIEW IF EXISTS v_crossing_evidence;
 DROP VIEW IF EXISTS v_ramp_match;
@@ -250,3 +255,66 @@ SELECT COUNT(*)                                                        AS edges,
        MAX(CASE WHEN e.crossing = 0 THEN ABS(e.grade) END)             AS steepest_grade
 FROM route_edges r
 JOIN network_edges e ON e.id = r.edge_id;
+
+-- Observations are imported from CSV after the mapped crossing inventory.
+CREATE TABLE field_crossing_ends (
+  visit_id TEXT NOT NULL,
+  way_id TEXT NOT NULL REFERENCES osm_ways(id),
+  end_role TEXT NOT NULL CHECK (end_role IN ('A', 'B')),
+  observed_at TEXT NOT NULL,
+  curb_type TEXT NOT NULL CHECK (curb_type IN ('ramp', 'flush', 'raised', 'no_ramp', 'unknown')),
+  serves_crossing TEXT NOT NULL CHECK (serves_crossing IN ('yes', 'no', 'unknown')),
+  running_slope_pct REAL CHECK (running_slope_pct >= 0),
+  cross_slope_pct REAL CHECK (cross_slope_pct >= 0),
+  clear_width_cm REAL CHECK (clear_width_cm > 0),
+  lip_mm REAL CHECK (lip_mm >= 0),
+  detectable_warning TEXT CHECK (detectable_warning IN ('yes', 'no', 'unknown')),
+  surface TEXT,
+  obstruction TEXT,
+  photo_id TEXT,
+  notes TEXT,
+  PRIMARY KEY (visit_id, way_id, end_role)
+);
+
+CREATE TABLE crossing_imagery_reviews (
+  review_id TEXT PRIMARY KEY,
+  way_id TEXT NOT NULL REFERENCES osm_ways(id),
+  reviewed_on TEXT NOT NULL,
+  imagery_date TEXT,
+  source TEXT NOT NULL,
+  source_url TEXT NOT NULL,
+  finding TEXT NOT NULL,
+  limitations TEXT NOT NULL
+);
+
+CREATE VIEW v_crossing_field_status AS
+WITH visits AS (
+  SELECT way_id, visit_id, MAX(datetime(observed_at)) AS observed_at, COUNT(*) AS observed_ends,
+         SUM(curb_type IN ('ramp', 'flush') AND serves_crossing = 'yes') AS serving_ends,
+         SUM(curb_type IN ('raised', 'no_ramp') OR serves_crossing = 'no') AS barrier_ends
+  FROM field_crossing_ends
+  GROUP BY way_id, visit_id
+), ranked AS (
+  SELECT *, ROW_NUMBER() OVER (
+    PARTITION BY way_id ORDER BY observed_at DESC, visit_id DESC
+  ) AS rn
+  FROM visits
+)
+SELECT way_id, visit_id, observed_at, observed_ends,
+       CASE
+         WHEN barrier_ends > 0 THEN 'barrier_reported'
+         WHEN serving_ends = 2 THEN 'both_transitions_observed'
+         WHEN observed_ends = 1 THEN 'one_end_observed'
+         ELSE 'inconclusive'
+       END AS outcome
+FROM ranked WHERE rn = 1;
+
+CREATE VIEW v_crossing_imagery_status AS
+WITH ranked AS (
+  SELECT *, ROW_NUMBER() OVER (
+    PARTITION BY way_id ORDER BY reviewed_on DESC, review_id DESC
+  ) AS rn
+  FROM crossing_imagery_reviews
+)
+SELECT review_id, way_id, reviewed_on, imagery_date, source, source_url, finding, limitations
+FROM ranked WHERE rn = 1;

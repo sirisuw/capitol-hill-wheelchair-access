@@ -28,7 +28,11 @@ The shorter of the two primary modeled routes is **169 m to Cal Anderson Park**.
 | South exit to Cal Anderson Park | 169 m | One crossing with a shared ramp candidate |
 | North exit to Capitol Hill Library | About 474 m | Illustrative alignment |
 
-The 8 m match finds 19 crossings with two distinct ramp candidates, 11 with a shared candidate, and 2 source conflicts. The other 8 have OSM kerb evidence. The scope is 40 crossing ways and zero field checks.
+The 8 m match finds 19 crossings with two distinct ramp candidates, 11 with a shared candidate, and 2 source conflicts. The other 8 have OSM kerb evidence. The scope is 40 crossing ways and zero in-person field checks. The Nagle Place aerial review is recorded separately.
+
+## Explore the evidence
+
+Use **Crossing clusters** on the map to see groups of flagged crossings and individual points. The two normalized route profiles show where estimated and unknown grade fall along each trip. The [Nagle Place review](content/case-study.md#nagle-place-aerial-review) uses public USGS aerial imagery. The [field-check CSV](data/field_crossing_ends.csv) contains the form headers and is ready for future observations.
 
 ## Reproduce the analysis
 

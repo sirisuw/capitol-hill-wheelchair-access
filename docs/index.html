@@ -45,7 +45,10 @@
           </div>
         </div>
         <div class="map-tools">
-          <label><input id="show-grades" type="checkbox"> Estimated street grade (%)</label>
+          <div class="map-layer-controls">
+            <label><input id="show-grades" type="checkbox"> Estimated street grade (%)</label>
+            <label><input id="show-clusters" type="checkbox"> Crossing clusters</label>
+          </div>
           <button id="reset-map" type="button" disabled>Show all routes</button>
         </div>
         <div id="map">
@@ -59,6 +62,15 @@
         </div>
         <div id="crossing-panel"><div class="map-key" aria-label="Crossing symbols"><span><i class="tick paired"></i>Two distinct ramp candidates</span><span><i class="tick ambiguous"></i>Shared record or source conflict</span><span><i class="tick osm"></i>Other inventory evidence</span></div>
           <p class="grade-detail" id="crossing-detail" role="status">Select a crossing mark to inspect its inventory evidence.</p>
+        </div>
+        <div class="cluster-panel" id="cluster-panel" hidden>
+          <div class="map-key" aria-label="Cluster symbols">
+            <span><i class="cluster-key group"></i>Grouped crossing</span>
+            <span><i class="cluster-key"></i>Ungrouped crossing</span>
+          </div>
+          <p class="grade-detail" id="cluster-summary"></p>
+          <div class="cluster-buttons" id="cluster-buttons" role="group" aria-label="Crossing groups"></div>
+          <p class="grade-detail" id="cluster-detail" role="status"></p>
         </div>
         <div class="grade-panel" id="grade-panel" hidden>
           <div class="map-key" aria-label="Grade symbols">
@@ -74,15 +86,32 @@
         <h2 id="route-title">Compare route evidence</h2>
         <p class="view-note" id="view-note" role="status">Routes for a wheelchair-access assessment. The library alignment is illustrative.</p>
         <div class="route-list" id="walks"></div>
+        <p class="small-print"><a href="#profiles-title">Compare distance-normalized profiles</a></p>
         <noscript><p>The model paths are 246 m to Seattle Central, 169 m to Cal Anderson Park, and approximately 474 m along the illustrative library alignment.</p></noscript>
         <p class="small-print">Wheelchair use also depends on slope, surface, clear width, curb geometry, and elevator availability. Those conditions remain unverified here.</p>
       </aside>
     </section>
 
+    <section class="profiles" aria-labelledby="profiles-title">
+      <h2 id="profiles-title">Compare route profiles</h2>
+      <p>Read each trip from its station exit to its destination. Both strips use 0–100% of their own route length. Grade coverage is measured by distance on non-crossing links.</p>
+      <div class="map-key" aria-label="Route profile symbols">
+        <span><i class="tick grade-low"></i>Below 5%</span>
+        <span><i class="tick grade-mid"></i>5% to below 8%</span>
+        <span><i class="tick grade-high"></i>8% or higher</span>
+        <span><i class="tick grade-unknown"></i>Unknown grade</span>
+        <span><i class="tick profile-crossing"></i>Crossing</span>
+      </div>
+      <div id="route-profiles"></div>
+      <noscript><p>Enable JavaScript to compare route profiles.</p></noscript>
+    </section>
+
     <section class="findings" aria-labelledby="findings-title">
       <div>
         <h2 id="findings-title">Where the evidence runs out</h2>
-        <p>The 169 m route to Cal Anderson Park includes an unmarked crossing on Nagle Place. The field-check rule excludes it because there is no field observation for that crossing. Both ends point to the same SDOT inventory record, so the crossing needs a curb-by-curb check.</p>
+        <p>The 169 m route to Cal Anderson Park includes an unmarked crossing on Nagle Place. The field-check rule excludes it because there is no field observation for that crossing. Both ends point to the same SDOT inventory record. A USGS aerial review shows the approach and park paths, but the curb transitions are unresolved in the imagery.</p>
+        <p><button class="show-nagle" id="show-nagle" type="button">Locate the Nagle Place crossing</button></p>
+        <p><a href="case-study.html#nagle-place-aerial-review">Read the Nagle Place aerial review</a></p>
       </div>
       <dl class="numbers">
         <div><dt>Crossings in scope</dt><dd id="count-total">40</dd></div>

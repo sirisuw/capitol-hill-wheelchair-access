@@ -42,6 +42,18 @@ The notebook creates the four analysis layers. The layout shows routes and grade
 
 [Download the ArcGIS Pro notebook](../arcgis/capitol_hill_access.ipynb)
 
+## Nagle Place aerial review
+
+The modeled crossing is [OSM way 859084706](https://www.openstreetmap.org/way/859084706). The two modeled ends both match SDOT record CBR-14858. The USGS view shows the station approach and park-side paths. At the crossing itself, the aerial image is too coarse to distinguish the two curb transitions or establish which one the record serves. The image acquisition date is unavailable from the returned view. Ramp presence, running slope, cross slope, and clear width remain unknown. [View the USGS aerial image](https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=-122.32027,47.61858,-122.31992,47.61877&bboxSR=4326&imageSR=3857&size=850,700&format=jpg&f=image)
+
+The imagery review is stored separately from the field-check CSV. It leaves the in-person count at zero and the crossing unavailable under the field-checked routing rule.
+
+## Where the gaps are
+
+The two route profiles use cumulative distance from each station exit and show crossing position, grade bands, and unknown grade. By non-crossing distance, the college trip has estimates for 197.52 of 246.42 m (80.2%). The park trip has estimates for 16.25 of 161.80 m (10.0%).
+
+The crossing cluster view screens the 21 crossing ways without two distinct SDOT ramp candidates free of a recorded conflict. At 40 m with a minimum of three crossings, seven flagged crossings form two groups and 14 remain ungrouped. These groups show how screening flags are distributed around the station. [SQL and cluster sensitivity](sql.md)
+
 ## What fieldwork would resolve
 
 Check the Nagle Place crossing first. Record which curb each asset serves, the direction it faces, its current condition, and the observation date. Sidewalk grades in the model are SDOT street-block averages used as a proxy. On-site measurements are still needed for running slope, cross slope, clear width, and surface conditions. Elevator availability requires a separate check.

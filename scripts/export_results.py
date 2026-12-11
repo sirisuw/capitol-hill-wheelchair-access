@@ -8,7 +8,9 @@ Out:  results.js   (ledger, per-crossing evidence, conflicts, route aggregates)
 """
 from __future__ import annotations
 
+from collections import deque
 import heapq
+import math
 import json
 import pathlib
 import sqlite3
@@ -53,6 +55,73 @@ def dijkstra(edges, origin, target, allowed):
     return {"metres": best[target], "edges": ids[::-1], "nodes": path[::-1]}
 
 
+def density_groups(points, radius, minimum):
+    """DBSCAN for the crossing inventory, with deterministic ID order."""
+    neighbors = {
+        way: [other for other, position in points.items() if math.dist(xy, position) <= radius]
+        for way, xy in points.items()
+    }
+    visited, assigned, groups = set(), set(), []
+    for way, near in neighbors.items():
+        if way in visited:
+            continue
+        visited.add(way)
+        if len(near) < minimum:
+            continue
+        queue, queued = deque(near), set(near)
+        group = []
+        while queue:
+            candidate = queue.popleft()
+            if candidate not in visited:
+                visited.add(candidate)
+                if len(neighbors[candidate]) >= minimum:
+                    for other in neighbors[candidate]:
+                        if other not in queued:
+                            queue.append(other)
+                            queued.add(other)
+            if candidate not in assigned:
+                group.append(candidate)
+                assigned.add(candidate)
+        groups.append(sorted(group))
+    return groups
+
+
+def crossing_clusters(con):
+    points = {
+        row["way_id"]: (row["x"], row["y"])
+        for row in con.execute("""
+            SELECT e.way_id, AVG(n.x) AS x, AVG(n.y) AS y
+            FROM v_crossing_evidence AS e
+            JOIN v_crossing_end_nodes AS ends USING (way_id)
+            JOIN osm_nodes AS n ON n.id = ends.node_id
+            WHERE e.state <> 'assessed_present'
+            GROUP BY e.way_id
+            ORDER BY e.way_id
+        """)
+    }
+    radius, minimum = 40, 3  # metres; includes the point itself
+    groups = density_groups(points, radius, minimum)
+    grouped = {way for group in groups for way in group}
+    return {
+        "radius_m": radius,
+        "min_crossings": minimum,
+        "total_flagged": len(points),
+        "groups": [
+            {"id": index, "ways": group,
+             "center": [round(sum(points[way][axis] for way in group) / len(group), 2)
+                        for axis in range(2)]}
+            for index, group in enumerate(groups, 1)
+        ],
+        "ungrouped": sorted(points.keys() - grouped),
+        "sites": {way: [round(x, 2), round(y, 2)] for way, (x, y) in points.items()},
+        "sensitivity": [
+            {"radius_m": distance, "groups": len(trial), "clustered": sum(map(len, trial))}
+            for distance in (25, radius, 60)
+            for trial in [groups if distance == radius else density_groups(points, distance, minimum)]
+        ],
+    }
+
+
 def main() -> None:
     con = sqlite3.connect(DB)
     con.row_factory = sqlite3.Row
@@ -81,7 +150,13 @@ def main() -> None:
     total = sum(row["crossings"] for row in ledger)
     assessed = sum(row["crossings"] for row in ledger
                    if row["state"] in ("assessed_present", "assessed_absent"))
-    field_checked = 0  # no field audit table is loaded yet
+    field_reviews = {
+        row["way_id"]: dict(row) for row in con.execute("SELECT * FROM v_crossing_field_status")
+    }
+    imagery_reviews = {
+        row["way_id"]: dict(row) for row in con.execute("SELECT * FROM v_crossing_imagery_status")
+    }
+    field_checked = sum(review["observed_ends"] == 2 for review in field_reviews.values())
 
     crossings = [dict(r) for r in con.execute("""
         SELECT e.way_id,
@@ -107,6 +182,8 @@ def main() -> None:
     """)]
     for row in crossings:
         row["ends"] = json.loads(row["ends"]) if row["ends"] else []
+        row["field_review"] = field_reviews.get(row["way_id"])
+        row["imagery_review"] = imagery_reviews.get(row["way_id"])
 
     conflicts = [dict(r) for r in con.execute("""
         SELECT way_id, ramped_ends, noramp_ends, kerb_lowered, kerb_raised,
@@ -177,6 +254,7 @@ def main() -> None:
             "route_edges": len(route["edges"]) if route else 0,
         },
         "crossings": crossings,
+        "crossing_clusters": crossing_clusters(con),
         "conflicts": conflicts,
         "conditions": conditions,
         "route": summary,

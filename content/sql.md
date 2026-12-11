@@ -59,4 +59,24 @@ ORDER BY e.way_id, wn.seq;
 
 The stored coordinates are offsets in metres. The notebook adds the origin from the network export before assigning NAD83 / UTM zone 10N (EPSG:26910). It groups 65 end matches into 43 distinct SDOT records for the point layer, and retains unknown grades for the non-crossing links.
 
+## Field observations and aerial imagery
+
+The build imports the field and imagery CSVs into separate SQLite tables. `v_crossing_field_status` uses the latest visit and counts its observed ends. `v_crossing_imagery_status` provides the most recent desk review. Imagery contributes no field observations. Query 12 in `sql/analysis.sql` compares the source records for Nagle Place.
+
+## Distance-normalized route profiles
+
+The web map accumulates ordered edge lengths from 0% at the station exit to 100% at the destination. The grade-coverage denominator is non-crossing distance, with unknown segments retained. The crossing filter can remove a profile when no modeled route meets the selected crossing rule.
+
+## Crossing-cluster sensitivity
+
+SQLite supplies the midpoint of the two end nodes for each flagged way, using local UTM metres. Python groups the points with DBSCAN. The inventory screen includes shared candidates, conflicts, OSM-only evidence, and any other crossing state lacking two distinct SDOT ramp candidates free of a recorded conflict. The minimum of three includes the point itself. [Esri DBSCAN explanation](https://pro.arcgis.com/en/pro-app/latest/tool-reference/spatial-statistics/how-density-based-clustering-works.html)
+
+| Search distance | Groups | Flagged crossings in groups |
+|---|---:|---:|
+| 25 m | 1 | 3 |
+| 40 m | 2 | 7 |
+| 60 m | 2 | 8 |
+
+The web map uses the 40 m screen. Fourteen flagged crossings remain ungrouped. Group boundaries and membership depend on the radius.
+
 [Desktop workflow](case-study.md#arcgis-pro) · [Download the ArcGIS Pro notebook](../arcgis/capitol_hill_access.ipynb)
