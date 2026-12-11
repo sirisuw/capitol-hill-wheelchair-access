@@ -6,8 +6,6 @@ A wheelchair-access evidence study that uses SQLite, Python, and ArcGIS Pro to c
 
 [Interactive map](docs/index.html) · [Case study](content/case-study.md) · [SQL methods and QA](content/sql.md) · [ArcGIS Pro workflow](arcgis/README.md)
 
-![ArcGIS Pro map of Capitol Hill Station crossing evidence and modeled routes](docs/assets/images/arcgis-map.png)
-
 ## Research question
 
 Where do crossing records and estimated street grades leave gaps on the trips to Seattle Central College and Cal Anderson Park?
@@ -32,7 +30,7 @@ The 8 m match finds 19 crossings with two distinct ramp candidates, 11 with a sh
 
 ## Explore the evidence
 
-Use **Crossing clusters** on the map to see groups of flagged crossings and individual points. The two normalized route profiles show where estimated and unknown grade fall along each trip. The [Nagle Place review](content/case-study.md#nagle-place-aerial-review) uses public USGS aerial imagery. The [field-check CSV](data/field_crossing_ends.csv) contains the form headers and is ready for future observations.
+The two normalized route profiles show where estimated and unknown grade fall along each trip. The [Nagle Place review](content/case-study.md#nagle-place-aerial-review) uses public USGS aerial imagery. The [field-check CSV](data/field_crossing_ends.csv) contains the form headers and is ready for future observations.
 
 ## Reproduce the analysis
 

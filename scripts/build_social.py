@@ -4,7 +4,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 preview = Path(__file__).resolve().parent.parent / "docs" / "assets" / "images"
 source = Image.open(preview / "desktop.png").convert("RGB")
-map_area = source.crop((42, 455, 866, 1023))
+map_area = source.crop((42, 431, 866, 979))
 card = Image.new("RGB", (1200, 630), "#142c27")
 card.paste(ImageOps.fit(map_area, (648, 630), centering=(0.48, 0.5)), (552, 0))
 draw = ImageDraw.Draw(card)

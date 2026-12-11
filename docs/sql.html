@@ -57,14 +57,6 @@ ORDER BY e.way_id, wn.seq;</code></pre>
 <p>The build imports the field and imagery CSVs into separate SQLite tables. <code>v_crossing_field_status</code> uses the latest visit and counts its observed ends. <code>v_crossing_imagery_status</code> provides the most recent desk review. Imagery contributes no field observations. Query 12 in <code>sql/analysis.sql</code> compares the source records for Nagle Place.</p>
 <h2 id="distance-normalized-route-profiles">Distance-normalized route profiles</h2>
 <p>The web map accumulates ordered edge lengths from 0% at the station exit to 100% at the destination. The grade-coverage denominator is non-crossing distance, with unknown segments retained. The crossing filter can remove a profile when no modeled route meets the selected crossing rule.</p>
-<h2 id="crossing-cluster-sensitivity">Crossing-cluster sensitivity</h2>
-<p>SQLite supplies the midpoint of the two end nodes for each flagged way, using local UTM metres. Python groups the points with DBSCAN. The inventory screen includes shared candidates, conflicts, OSM-only evidence, and any other crossing state lacking two distinct SDOT ramp candidates free of a recorded conflict. The minimum of three includes the point itself. <a href="https://pro.arcgis.com/en/pro-app/latest/tool-reference/spatial-statistics/how-density-based-clustering-works.html">Esri DBSCAN explanation</a></p>
-<table><thead><tr><th scope="col">Search distance</th><th scope="col">Groups</th><th scope="col">Flagged crossings in groups</th></tr></thead><tbody>
-<tr><td>25 m</td><td>1</td><td>3</td></tr>
-<tr><td>40 m</td><td>2</td><td>7</td></tr>
-<tr><td>60 m</td><td>2</td><td>8</td></tr>
-</tbody></table>
-<p>The web map uses the 40 m screen. Fourteen flagged crossings remain ungrouped. Group boundaries and membership depend on the radius.</p>
 <p><a href="case-study.html#arcgis-pro">Desktop workflow</a> · <a href="assets/downloads/capitol_hill_access.ipynb" download>Download the ArcGIS Pro notebook</a></p>
   </main>
   <footer class="foot">

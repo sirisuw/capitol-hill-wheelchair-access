@@ -30,8 +30,6 @@
 <p>SQLite orders each OSM crossing's vertices, identifies the two ends, and matches each end to its nearest SDOT inventory record within 8 m. The evidence view checks whether the same record was used twice and whether SDOT and OpenStreetMap disagree. Across 40 crossing ways, 19 have two distinct ramp candidates without a recorded raised-kerb conflict, 11 share one candidate, 2 have a source conflict, and 8 fall into OSM kerb-tag classes. A nearby record still needs to be checked against the intended curb and crossing direction. <a href="sql.html">SQL methods and QA</a></p>
 <h2 id="arcgis-pro">ArcGIS Pro</h2>
 <p>The desktop map uses the same December 6 source snapshot as the web map. Python reads the SQLite results, restores the local UTM origin, and writes four feature classes to an ArcGIS file geodatabase. Run the crossing cell first to see the results of the SQL query as lines on the map.</p>
-<p><img src="assets/images/arcgis-map.png" alt="Two ArcGIS Pro panels with labeled station exits and destinations on the left and estimated street grade with percentage bands on the right" loading="lazy"></p>
-<p><a href="assets/images/arcgis-map.png">Open the full-size ArcGIS Pro layout</a></p>
 <table><thead><tr><th scope="col">Desktop layer</th><th scope="col">What it shows</th></tr></thead><tbody>
 <tr><td>Crossing evidence</td><td>40 OSM crossing ways colored by evidence state.</td></tr>
 <tr><td>Estimated street grade</td><td>780 non-crossing network links, including links with unknown grades. The units are percent.</td></tr>
@@ -45,7 +43,6 @@
 <p>The imagery review is stored separately from the field-check CSV. It leaves the in-person count at zero and the crossing unavailable under the field-checked routing rule.</p>
 <h2 id="where-the-gaps-are">Where the gaps are</h2>
 <p>The two route profiles use cumulative distance from each station exit and show crossing position, grade bands, and unknown grade. By non-crossing distance, the college trip has estimates for 197.52 of 246.42 m (80.2%). The park trip has estimates for 16.25 of 161.80 m (10.0%).</p>
-<p>The crossing cluster view screens the 21 crossing ways without two distinct SDOT ramp candidates free of a recorded conflict. At 40 m with a minimum of three crossings, seven flagged crossings form two groups and 14 remain ungrouped. These groups show how screening flags are distributed around the station. <a href="sql.html">SQL and cluster sensitivity</a></p>
 <h2 id="what-fieldwork-would-resolve">What fieldwork would resolve</h2>
 <p>Check the Nagle Place crossing first. Record which curb each asset serves, the direction it faces, its current condition, and the observation date. Sidewalk grades in the model are SDOT street-block averages used as a proxy. On-site measurements are still needed for running slope, cross slope, clear width, and surface conditions. Elevator availability requires a separate check.</p>
   </main>

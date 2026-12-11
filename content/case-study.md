@@ -27,10 +27,6 @@ SQLite orders each OSM crossing's vertices, identifies the two ends, and matches
 
 The desktop map uses the same December 6 source snapshot as the web map. Python reads the SQLite results, restores the local UTM origin, and writes four feature classes to an ArcGIS file geodatabase. Run the crossing cell first to see the results of the SQL query as lines on the map.
 
-![Two ArcGIS Pro panels with labeled station exits and destinations on the left and estimated street grade with percentage bands on the right](../docs/assets/images/arcgis-map.png)
-
-[Open the full-size ArcGIS Pro layout](../docs/assets/images/arcgis-map.png)
-
 | Desktop layer | What it shows |
 |---|---|
 | Crossing evidence | 40 OSM crossing ways colored by evidence state. |
@@ -51,8 +47,6 @@ The imagery review is stored separately from the field-check CSV. It leaves the 
 ## Where the gaps are
 
 The two route profiles use cumulative distance from each station exit and show crossing position, grade bands, and unknown grade. By non-crossing distance, the college trip has estimates for 197.52 of 246.42 m (80.2%). The park trip has estimates for 16.25 of 161.80 m (10.0%).
-
-The crossing cluster view screens the 21 crossing ways without two distinct SDOT ramp candidates free of a recorded conflict. At 40 m with a minimum of three crossings, seven flagged crossings form two groups and 14 remain ungrouped. These groups show how screening flags are distributed around the station. [SQL and cluster sensitivity](sql.md)
 
 ## What fieldwork would resolve
 

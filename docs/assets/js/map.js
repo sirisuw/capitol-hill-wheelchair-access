@@ -7,8 +7,6 @@
   const scaleBar = document.getElementById("scale-bar");
   const gradeToggle = document.getElementById("show-grades");
   const gradeDetail = document.getElementById("grade-detail");
-  const clusterToggle = document.getElementById("show-clusters");
-  const clusterDetail = document.getElementById("cluster-detail");
   const resetMap = document.getElementById("reset-map");
   const crossingDetail = document.getElementById("crossing-detail");
   if (!map || !tiles || !overlay) return;
@@ -37,23 +35,32 @@
   };
 
   // --- basemap -------------------------------------------------------------
-  const tx0 = Math.floor(OX / TILE);
-  const tx1 = Math.floor((OX + W) / TILE);
-  const ty0 = Math.floor(OY / TILE);
-  const ty1 = Math.floor((OY + H) / TILE);
-  for (let ty = ty0; ty <= ty1; ty++) {
-    for (let tx = tx0; tx <= tx1; tx++) {
-      const img = new Image();
-      img.alt = "";
-      img.decoding = "async";
-      img.width = TILE;
-      img.height = TILE;
-      img.style.left = (tx * TILE - OX) + "px";
-      img.style.top = (ty * TILE - OY) + "px";
-      img.addEventListener("error", () => { img.remove(); });
-      img.src = `https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/${Z}/${ty}/${tx}`;
-      tiles.append(img);
+  let tileRange = "";
+  function updateTiles(width, height, scale, left, top) {
+    const x0 = Math.floor((OX - left / scale) / TILE);
+    const x1 = Math.floor((OX + (width - left) / scale) / TILE);
+    const y0 = Math.floor((OY - top / scale) / TILE);
+    const y1 = Math.floor((OY + (height - top) / scale) / TILE);
+    const range = [x0, x1, y0, y1].join(":");
+    if (range === tileRange) return;
+    tileRange = range;
+    const visible = document.createDocumentFragment();
+    for (let ty = y0; ty <= y1; ty++) {
+      for (let tx = x0; tx <= x1; tx++) {
+        const img = new Image();
+        img.alt = "";
+        img.decoding = "async";
+        img.width = TILE;
+        img.height = TILE;
+        img.style.left = (tx * TILE - OX) + "px";
+        img.style.top = (ty * TILE - OY) + "px";
+        img.addEventListener("error", () => img.remove());
+        img.src = "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/" +
+          Z + "/" + ty + "/" + tx;
+        visible.append(img);
+      }
     }
+    tiles.replaceChildren(visible);
   }
 
   const svgNS = "http://www.w3.org/2000/svg";
@@ -72,7 +79,7 @@
   if (!network || !routing || !results?.routes || !results.map_transform) {
     document.getElementById("view-note").textContent =
       "The map data could not be loaded. Reload the page to try again.";
-    document.querySelectorAll("[data-mode], #show-grades, #show-clusters, #show-nagle").forEach(button => { button.disabled = true; });
+    document.querySelectorAll("[data-mode], #show-grades, #show-nagle, #reset-map").forEach(button => { button.disabled = true; });
     return;
   }
 
@@ -105,15 +112,12 @@
   const active = new Map(specifications.map(spec => [spec.key, baseline(spec)]));
   const position = id => toLonLat(network.nodes[id]);
   const point = id => px(...position(id));
-  const clusterData = results.crossing_clusters;
-  const clusterOf = new Map(clusterData.groups.flatMap(group => group.ways.map(way => [way, group.id])));
   const fieldLabels = {
     barrier_reported: "Barrier reported",
     both_transitions_observed: "Both serving transitions observed",
     one_end_observed: "One end observed",
     inconclusive: "Inconclusive visit"
   };
-  let selectedCluster = null;
   const crossingLabels = {
     assessed_present: "Two distinct ramp candidates",
     shared_candidate: "Both ends match the same inventory record",
@@ -149,31 +153,35 @@
     {key: "library", name: "Capitol Hill Library", short: "Capitol Hill Library", sub: "Illustrative alignment", lon: position(specifications.find(s => s.key === "library").destination)[0], lat: position(specifications.find(s => s.key === "library").destination)[1], kind: "place", dx: 13, dy: -6}
   ];
 
+  function bounds(points) {
+    const xs = points.map(([x]) => x);
+    const ys = points.map(([, y]) => y);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs);
+    const y0 = Math.min(...ys), y1 = Math.max(...ys);
+    return {x: (x0 + x1) / 2, y: (y0 + y1) / 2, width: x1 - x0, height: y1 - y0};
+  }
+
+  const overview = bounds([
+    ...places.map(place => px(place.lon, place.lat)),
+    ...network.edges.filter(edge => edge.crossing).flatMap(edge => [point(edge.a), point(edge.b)]),
+    ...specifications.flatMap(spec => spec.path ? spec.path.nodes.map(point) : [])
+  ]);
+
   // --- render --------------------------------------------------------------
   function render() {
     const cw = map.clientWidth;
     const ch = map.clientHeight;
     if (!cw || !ch) return;
-    let s = Math.max(cw / W, ch / H);
-    let centerX = W / 2;
-    let centerY = H / 2;
+    const fit = box => Math.min((cw - 46) / Math.max(1, box.width),
+      (ch - 88) / Math.max(1, box.height));
+    const overviewScale = fit(overview);
     const focusPath = focusedRoute && active.get(focusedRoute);
-    if (focusPath) {
-      const points = focusPath.nodes.map(point);
-      const xs = points.map(([x]) => x);
-      const ys = points.map(([, y]) => y);
-      const minX = Math.min(...xs), maxX = Math.max(...xs);
-      const minY = Math.min(...ys), maxY = Math.max(...ys);
-      const fit = Math.min((cw - 86) / Math.max(1, maxX - minX),
-        (ch - 90) / Math.max(1, maxY - minY));
-      s = Math.min(s * 2, Math.max(s, fit));
-      centerX = (minX + maxX) / 2;
-      centerY = (minY + maxY) / 2;
-    }
-    const ox = cw / 2 - centerX * s;
-    const oy = ch / 2 - centerY * s;
+    const camera = focusPath ? bounds(focusPath.nodes.map(point)) : overview;
+    const s = Math.min(overviewScale * 2, fit(camera));
+    const ox = cw / 2 - camera.x * s;
+    const oy = ch / 2 - camera.y * s;
+    updateTiles(cw, ch, s, ox, oy);
     const showGrade = gradeToggle.checked;
-    const showClusters = clusterToggle.checked;
 
     tiles.style.transform = `translate(${ox}px, ${oy}px) scale(${s})`;
     overlay.style.width = (W * s) + "px";
@@ -189,7 +197,6 @@
       el("desc", {id: "map-desc"},
         (focusedRoute ? "Focused on " + specifications.find(spec => spec.key === focusedRoute).title + ". " : "") +
         (showGrade ? "Colored links show estimated street grade. " : "Crossing symbols show inventory evidence. ") +
-        (showClusters ? "Crossing groups show where inventory evidence needs review. " : "") +
         "The dashed library alignment is illustrative.")
     );
 
@@ -211,7 +218,7 @@
     }
 
     // Every modeled crossing, colored by its inventory state.
-    if (!showGrade && !showClusters) {
+    if (!showGrade) {
       const byWay = new Map();
       for (const edge of network.edges) {
         if (!edge.crossing) continue;
@@ -287,28 +294,6 @@
       overlay.append(strokes, hits);
     }
 
-    if (showClusters) {
-      for (const [way, coords] of Object.entries(clusterData.sites)) {
-        const [cx, cy] = px(...toLonLat(coords));
-        const group = clusterOf.get(way);
-        const marker = el("circle", {
-          cx, cy, r: u(way === selectedCrossing ? 6 : 4.5),
-          class: "cluster-site " + (group ? "grouped" : "ungrouped"),
-          "data-crossing-way": way, "stroke-width": u(1.7),
-          opacity: selectedCluster && group !== selectedCluster ? .22 : 1
-        });
-        overlay.append(marker);
-      }
-      for (const group of clusterData.groups) {
-        const [x, y] = px(...toLonLat(group.center));
-        const opacity = selectedCluster && selectedCluster !== group.id ? .32 : 1;
-        overlay.append(el("text", {
-          x: x - u(12), y: y - u(10), "text-anchor": "end", class: "cluster-badge", "font-size": u(13),
-          "stroke-width": u(3), opacity
-        }, "Group " + group.id));
-      }
-    }
-
     // places
     const narrow = map.clientWidth < 560;
     for (const place of places) {
@@ -329,7 +314,9 @@
       const longest = Math.max(label.length, showSub ? place.sub.length : 0);
       const plateW = longest * nameSize * 0.56 + u(12);
       const plateH = nameSize + (showSub ? lineGap : 0) + u(9);
-      const top = y + u(dy) - nameSize * 0.85 - u(4);
+      const desiredTop = y + u(dy) - nameSize * 0.85 - u(4);
+      const top = Math.max(u(5 - oy), Math.min(desiredTop, u(ch - oy - 31) - plateH));
+      const labelY = y + u(dy) + top - desiredTop;
       const desiredLeft = anchor === "end" ? x + dx - plateW + u(3) : x + dx - u(5);
       const left = Math.max(u(4 - ox), Math.min(desiredLeft, u(cw - ox - 4) - plateW));
       const labelX = x + dx + left - desiredLeft;
@@ -339,12 +326,12 @@
         fill: "#fffdf8", stroke: "#ded5c3", "stroke-width": u(1)
       }));
       overlay.append(el("text", {
-        x: labelX, y: y + u(dy), "text-anchor": anchor, class: "poi-label",
+        x: labelX, y: labelY, "text-anchor": anchor, class: "poi-label",
         style: `font-size:${nameSize}px;stroke-width:0`
       }, label));
       if (showSub) {
         overlay.append(el("text", {
-          x: labelX, y: y + u(dy + 13), "text-anchor": anchor, class: "poi-label sub",
+          x: labelX, y: labelY + u(13), "text-anchor": anchor, class: "poi-label sub",
           style: `font-size:${u(11)}px;stroke-width:0`
         }, place.sub));
       }
@@ -362,7 +349,6 @@
   function focusRoute(key) {
     focusedRoute = key;
     map.dataset.focused = key || "";
-    resetMap.disabled = !key;
     for (const button of document.querySelectorAll("[data-route]")) {
       const selected = key === button.dataset.route;
       button.setAttribute("aria-pressed", String(selected));
@@ -379,39 +365,8 @@
     render();
   });
   function updateEvidencePanels() {
-    document.getElementById("crossing-panel").hidden = gradeToggle.checked || clusterToggle.checked;
-    document.getElementById("cluster-panel").hidden = !clusterToggle.checked;
+    document.getElementById("crossing-panel").hidden = gradeToggle.checked;
   }
-
-  const clusterButtons = clusterData.groups.map(group => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.dataset.cluster = group.id;
-    button.setAttribute("aria-pressed", "false");
-    button.textContent = "Group " + group.id + " · " + group.ways.length + " crossings";
-    button.addEventListener("click", () => {
-      selectedCluster = selectedCluster === group.id ? null : group.id;
-      for (const item of clusterButtons) {
-        item.setAttribute("aria-pressed", String(Number(item.dataset.cluster) === selectedCluster));
-      }
-      clusterDetail.textContent = selectedCluster ? button.textContent : "";
-      focusRoute(null);
-    });
-    return button;
-  });
-  document.getElementById("cluster-buttons").append(...clusterButtons);
-  document.getElementById("cluster-summary").textContent =
-    clusterData.groups.length + " groups · " + clusterData.ungrouped.length + " ungrouped of " +
-    clusterData.total_flagged + " flagged crossings · " + clusterData.radius_m +
-    " m search distance, minimum " + clusterData.min_crossings + " crossings";
-  clusterToggle.addEventListener("change", () => {
-    selectedCluster = null;
-    clusterDetail.textContent = clusterToggle.checked ? "Select a crossing point to inspect its evidence." : "";
-    for (const button of clusterButtons) button.setAttribute("aria-pressed", "false");
-    updateEvidencePanels();
-    if (clusterToggle.checked) focusRoute(null);
-    else render();
-  });
 
   function showCrossingEvidence(crossing, target) {
     const records = crossing.ends.filter(end => end.metres !== null)
@@ -436,14 +391,12 @@
   document.getElementById("show-nagle").addEventListener("click", () => {
     const crossing = crossingsByWay.get("859084706");
     if (!crossing) return;
-    if (!clusterToggle.checked) clusterToggle.click();
+    if (gradeToggle.checked) gradeToggle.click();
     selectedCrossing = crossing.way_id;
-    selectedCluster = null;
-    for (const button of clusterButtons) button.setAttribute("aria-pressed", "false");
-    showCrossingEvidence(crossing, clusterDetail);
+    showCrossingEvidence(crossing, crossingDetail);
     focusRoute(null);
-    clusterToggle.focus({preventScroll: true});
-    map.scrollIntoView({block: "nearest"});
+    crossingDetail.focus({preventScroll: true});
+    crossingDetail.scrollIntoView({block: "nearest"});
   });
 
   overlay.addEventListener("click", event => {
@@ -456,13 +409,20 @@
       render();
     } else if (crossing) {
       selectedCrossing = crossing.way_id;
-      showCrossingEvidence(crossing, clusterToggle.checked ? clusterDetail : crossingDetail);
+      showCrossingEvidence(crossing, crossingDetail);
       render();
     }
   });
   resetMap.addEventListener("click", () => {
-    focusRoute(null);
-    document.querySelector("[data-route]:enabled")?.focus();
+    focusedRoute = null;
+    selectedCrossing = null;
+    selectedGrade = null;
+    gradeToggle.checked = false;
+    updateEvidencePanels();
+    document.getElementById("grade-panel").hidden = true;
+    gradeDetail.textContent = gradePrompt;
+    crossingDetail.textContent = "Select a crossing mark to inspect its inventory evidence.";
+    setMode("1");
   });
 
   let frame = 0;

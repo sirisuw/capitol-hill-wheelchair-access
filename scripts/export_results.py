@@ -8,9 +8,7 @@ Out:  results.js   (ledger, per-crossing evidence, conflicts, route aggregates)
 """
 from __future__ import annotations
 
-from collections import deque
 import heapq
-import math
 import json
 import pathlib
 import sqlite3
@@ -54,72 +52,6 @@ def dijkstra(edges, origin, target, allowed):
         path.append(node)
     return {"metres": best[target], "edges": ids[::-1], "nodes": path[::-1]}
 
-
-def density_groups(points, radius, minimum):
-    """DBSCAN for the crossing inventory, with deterministic ID order."""
-    neighbors = {
-        way: [other for other, position in points.items() if math.dist(xy, position) <= radius]
-        for way, xy in points.items()
-    }
-    visited, assigned, groups = set(), set(), []
-    for way, near in neighbors.items():
-        if way in visited:
-            continue
-        visited.add(way)
-        if len(near) < minimum:
-            continue
-        queue, queued = deque(near), set(near)
-        group = []
-        while queue:
-            candidate = queue.popleft()
-            if candidate not in visited:
-                visited.add(candidate)
-                if len(neighbors[candidate]) >= minimum:
-                    for other in neighbors[candidate]:
-                        if other not in queued:
-                            queue.append(other)
-                            queued.add(other)
-            if candidate not in assigned:
-                group.append(candidate)
-                assigned.add(candidate)
-        groups.append(sorted(group))
-    return groups
-
-
-def crossing_clusters(con):
-    points = {
-        row["way_id"]: (row["x"], row["y"])
-        for row in con.execute("""
-            SELECT e.way_id, AVG(n.x) AS x, AVG(n.y) AS y
-            FROM v_crossing_evidence AS e
-            JOIN v_crossing_end_nodes AS ends USING (way_id)
-            JOIN osm_nodes AS n ON n.id = ends.node_id
-            WHERE e.state <> 'assessed_present'
-            GROUP BY e.way_id
-            ORDER BY e.way_id
-        """)
-    }
-    radius, minimum = 40, 3  # metres; includes the point itself
-    groups = density_groups(points, radius, minimum)
-    grouped = {way for group in groups for way in group}
-    return {
-        "radius_m": radius,
-        "min_crossings": minimum,
-        "total_flagged": len(points),
-        "groups": [
-            {"id": index, "ways": group,
-             "center": [round(sum(points[way][axis] for way in group) / len(group), 2)
-                        for axis in range(2)]}
-            for index, group in enumerate(groups, 1)
-        ],
-        "ungrouped": sorted(points.keys() - grouped),
-        "sites": {way: [round(x, 2), round(y, 2)] for way, (x, y) in points.items()},
-        "sensitivity": [
-            {"radius_m": distance, "groups": len(trial), "clustered": sum(map(len, trial))}
-            for distance in (25, radius, 60)
-            for trial in [groups if distance == radius else density_groups(points, distance, minimum)]
-        ],
-    }
 
 
 def main() -> None:
@@ -234,6 +166,8 @@ def main() -> None:
     design = np.array([[1, *graph["nodes"][key]] for key in known])
     lonlat = np.array([[source_nodes[key]["lon"], source_nodes[key]["lat"]] for key in known])
     coefficients = np.linalg.lstsq(design, lonlat, rcond=None)[0]
+    # Normalize insignificant platform-dependent LAPACK digits before validating and exporting.
+    coefficients = np.round(coefficients, 12)
     residual = (design @ coefficients - lonlat) * np.array([75000, 111000])
     maximum_error = float(np.linalg.norm(residual, axis=1).max())
     if maximum_error > .1:
@@ -254,15 +188,14 @@ def main() -> None:
             "route_edges": len(route["edges"]) if route else 0,
         },
         "crossings": crossings,
-        "crossing_clusters": crossing_clusters(con),
         "conflicts": conflicts,
         "conditions": conditions,
         "route": summary,
         "reference_route": {"origin": origin, "destination": destination, "running_limit": RUNNING_LIMIT},
         "routes": routes,
         "map_transform": {
-            "coefficients": np.round(coefficients, 14).tolist(),
-            "max_error_m": round(maximum_error, 6),
+            "coefficients": coefficients.tolist(),
+            "max_error_m": round(maximum_error, 4),
         },
     }
 
