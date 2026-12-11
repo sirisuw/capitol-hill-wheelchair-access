@@ -2,11 +2,23 @@
 
 Siri Suwannatee · Capitol Hill Station, Seattle · December 2026
 
-The **169 m trip to Cal Anderson Park** is the shorter of the two routes in the primary comparison. Its unmarked crossing on Nagle Place is also a good example of a data gap. The two modeled ends both match the same SDOT inventory record, and the study has no field observation for the crossing. When the web map requires field-checked crossings, the model excludes that connection.
+## Why I chose Capitol Hill Station
+
+I picked Capitol Hill Station because one station gave me two concrete trips to compare. Someone leaving the West exit can head toward Seattle Central College, while someone leaving the South exit can head toward Cal Anderson Park. Both destinations are close, but the two trips ask different things of the pedestrian network. The college route has no modeled crossing. The park route depends on a crossing at Nagle Place. That made the station a useful place to ask how much a map can tell someone before they leave the station.
+
+## The idea behind the map
+
+I wanted the map to show what supports each route and where the evidence runs out. A route line shows where the model goes. At each crossing, I also wanted to know whether the records describe both curbs, whether the sources agree, and which parts of the trip have grade estimates.
+
+That idea guided three design choices.
+
+- **Start at a specific exit.** I modeled each trip from the exit someone would use. That keeps the first sidewalk segment and the first crossing in the analysis.
+- **Show the quality of the evidence along the route.** The route profiles show where grade is estimated and where it is unknown. I report the highest available estimate together with coverage so readers can judge how much of the trip it describes.
+- **Let readers change the crossing rule.** The map recalculates the paths when field checks are required. The change makes it easy to see which trip depends on an unverified crossing.
 
 ## Question and scope
 
-**Where do crossing records and estimated street grades leave gaps on two modeled trips from Capitol Hill Station?** The primary comparison covers the West exit to Seattle Central College and the South exit to Cal Anderson Park. It compares crossing evidence and grade coverage, then identifies a location for a field check. The illustrative library route provides context.
+**Where do crossing records and estimated street grades leave gaps on two modeled trips from Capitol Hill Station?** I limited the comparison to Seattle Central College and Cal Anderson Park so I could trace each trip back to the source records. The illustrative library route provides neighborhood context. The larger inventory of 40 crossings helps show how often the same matching issue appears beyond the two routes.
 
 ## Routes and grade coverage
 
@@ -15,9 +27,11 @@ The **169 m trip to Cal Anderson Park** is the shorter of the two routes in the 
 | West exit to Seattle Central College (246 m) | Zero modeled crossings | 8 of 14 links have estimates. Highest available estimate is 2.0%. |
 | South exit to Cal Anderson Park (169 m) | One crossing with a shared SDOT candidate | 5 of 24 links have estimates. Highest available estimate is 3.0%. |
 
-Grade coverage counts non-crossing links. The college endpoint is an entrance approach. The approximately 474 m library alignment is illustrative and sits outside the comparison.
+Link counts and distance coverage both use non-crossing links. The college endpoint is an entrance approach. The approximately 474 m library alignment is illustrative and sits outside the comparison.
 
-The field-check view recalculates routes under the crossing rule. Use **Focus on map** to follow one route from its station exit. Switch on **Estimated street grade (%)** and select a link to inspect its estimate. Route cards show the maximum available estimate and how many links have coverage. In this snapshot, the study has **zero field-checked crossings**. The college route can still appear because its modeled path has no crossing. Its sidewalk and elevator conditions remain unverified.
+The **169 m trip to Cal Anderson Park** is the shorter of the two, and its unmarked Nagle Place crossing is the clearest evidence gap. Both modeled ends match the same SDOT inventory record. With field checks required, the model excludes the park connection because the crossing has no in-person observation.
+
+Use **Focus on map** to follow one route from its station exit. Switch on **Estimated street grade (%)** and select a link to inspect its estimate. Route cards show the maximum available estimate and how many links have coverage. In this snapshot, the study has **zero field-checked crossings**. The college route can still appear because its modeled path has no crossing. Its sidewalk and elevator conditions remain unverified.
 
 ## Reconcile the two inventories
 
@@ -44,10 +58,10 @@ The modeled crossing is [OSM way 859084706](https://www.openstreetmap.org/way/85
 
 The imagery review is stored separately from the field-check CSV. It leaves the in-person count at zero and the crossing unavailable under the field-checked routing rule.
 
-## Where the gaps are
+## What I learned from the comparison
 
-The two route profiles use cumulative distance from each station exit and show crossing position, grade bands, and unknown grade. By non-crossing distance, the college trip has estimates for 197.52 of 246.42 m (80.2%). The park trip has estimates for 16.25 of 161.80 m (10.0%).
+The two route profiles use cumulative distance from each station exit and show crossing position, grade bands, and unknown grade. By non-crossing distance, the college trip has estimates for 197.52 of 246.42 m (80.2%). The park trip has estimates for 16.25 of 161.80 m (10.0%). That difference matters when comparing maximum grades. The park route’s 3.0% maximum comes from only 16.25 m of estimated segments, leaving nearly 146 m of its non-crossing distance without a grade estimate.
 
 ## What fieldwork would resolve
 
-Check the Nagle Place crossing first. Record which curb each asset serves, the direction it faces, its current condition, and the observation date. Sidewalk grades in the model are SDOT street-block averages used as a proxy. On-site measurements are still needed for running slope, cross slope, clear width, and surface conditions. Elevator availability requires a separate check.
+I would start with the Nagle Place crossing because observations at both curbs could show which transitions serve the modeled crossing. Record which curb each asset serves, the direction it faces, its current condition, and the observation date. Sidewalk grades in the model are SDOT street-block averages used as a proxy. On-site measurements are still needed for running slope, cross slope, clear width, and surface conditions. Elevator availability requires a separate check.
