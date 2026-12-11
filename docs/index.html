@@ -28,7 +28,7 @@
         <h1>Unverified<br>Ground<span>.</span></h1>
         <div>
           <p class="project-focus">Wheelchair access around Capitol Hill Station</p>
-          <p class="project-summary">Compare modeled trips to Seattle Central College, Cal Anderson Park, and Capitol Hill Library. See where crossing records agree and where field checks are still needed.</p>
+          <p class="project-summary">Follow a route from the station, check a crossing, or turn on estimated street grade.</p>
           <small>Siri Suwannatee · SQLite, Python, and ArcGIS Pro</small>
         </div>
       </div>
@@ -44,6 +44,10 @@
             <button type="button" data-mode="2" aria-pressed="false">Field checks required</button>
           </div>
         </div>
+        <div class="map-tools">
+          <label><input id="show-grades" type="checkbox"> Estimated street grade (%)</label>
+          <button id="reset-map" type="button" disabled>Show all routes</button>
+        </div>
         <div id="map">
           <div class="tiles" id="tiles" aria-hidden="true"></div>
           <svg class="overlay" id="overlay" role="img" aria-labelledby="map-title map-desc"></svg>
@@ -53,7 +57,18 @@
             <div class="credit">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · SDOT · USGS</div>
           </div>
         </div>
-        <div class="map-key" aria-label="Crossing symbols"><span><i class="tick paired"></i>Two distinct ramp candidates</span><span><i class="tick ambiguous"></i>Shared record or source conflict</span><span><i class="tick osm"></i>Other inventory evidence</span></div>
+        <div id="crossing-panel"><div class="map-key" aria-label="Crossing symbols"><span><i class="tick paired"></i>Two distinct ramp candidates</span><span><i class="tick ambiguous"></i>Shared record or source conflict</span><span><i class="tick osm"></i>Other inventory evidence</span></div>
+          <p class="grade-detail" id="crossing-detail" role="status">Select a crossing mark to inspect its inventory evidence.</p>
+        </div>
+        <div class="grade-panel" id="grade-panel" hidden>
+          <div class="map-key" aria-label="Grade symbols">
+            <span><i class="tick grade-low"></i>Below 5%</span>
+            <span><i class="tick grade-mid"></i>5% to below 8%</span>
+            <span><i class="tick grade-high"></i>8% or higher</span>
+            <span><i class="tick grade-unknown"></i>Unknown</span>
+          </div>
+          <p class="grade-detail" id="grade-detail" role="status">Select a link to see its estimated grade. Values are street-block estimates.</p>
+        </div>
       </div>
       <aside class="reader" aria-labelledby="route-title">
         <h2 id="route-title">Compare route evidence</h2>
@@ -84,8 +99,8 @@
         <a class="text-link" href="case-study.html#arcgis-pro">See the map and workflow <span aria-hidden="true">→</span></a>
       </div>
       <figure>
-        <img src="assets/images/arcgis-map.png" alt="ArcGIS Pro map showing colored crossing evidence around Capitol Hill Station, two solid modeled routes, and a dashed illustrative library route" width="1240" height="1008" loading="lazy">
-        <figcaption>Four analysis layers in ArcGIS Pro. The dashed route to the library is illustrative.</figcaption>
+        <img src="assets/images/arcgis-map.png" alt="Two ArcGIS Pro panels showing labeled station routes and estimated street grade with a percentage legend" width="1740" height="1262" loading="lazy">
+        <figcaption>Station routes and estimated street grade shown side by side.</figcaption>
       </figure>
     </section>
     <footer><span>Siri Suwannatee · December 2026 data snapshot</span><a href="case-study.html">Read the case study</a><a href="sql.html">Explore the SQL</a></footer>

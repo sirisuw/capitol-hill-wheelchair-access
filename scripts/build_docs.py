@@ -61,7 +61,7 @@ def inline(text: str) -> str:
     def link(match: re.Match) -> str:
         label, href = match.group(1), match.group(2)
         path, separator, fragment = href.partition("#")
-        href = LINK_MAP.get(path, path) + separator + fragment
+        href = LINK_MAP.get(path, path.removeprefix("../docs/")) + separator + fragment
         download = " download" if href.endswith(".ipynb") else ""
         return f'<a href="{href}"{download}>{label}</a>'
 

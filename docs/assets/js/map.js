@@ -5,6 +5,10 @@
   const tiles = document.getElementById("tiles");
   const overlay = document.getElementById("overlay");
   const scaleBar = document.getElementById("scale-bar");
+  const gradeToggle = document.getElementById("show-grades");
+  const gradeDetail = document.getElementById("grade-detail");
+  const resetMap = document.getElementById("reset-map");
+  const crossingDetail = document.getElementById("crossing-detail");
   if (!map || !tiles || !overlay) return;
 
   const Z = 16;
@@ -66,7 +70,7 @@
   if (!network || !routing || !results?.routes || !results.map_transform) {
     document.getElementById("view-note").textContent =
       "The map data could not be loaded. Reload the page to try again.";
-    document.querySelectorAll("[data-mode]").forEach(button => { button.disabled = true; });
+    document.querySelectorAll("[data-mode], #show-grades").forEach(button => { button.disabled = true; });
     return;
   }
 
@@ -84,15 +88,41 @@
   const specifications = results.routes;
   const active = new Map(specifications.map(spec => [spec.key, baseline(spec)]));
   const position = id => toLonLat(network.nodes[id]);
+  const point = id => px(...position(id));
+  const crossingsByWay = new Map(results.crossings.map(row => [row.way_id, row]));
+  const crossingLabels = {
+    assessed_present: "Two distinct ramp candidates",
+    shared_candidate: "Both ends match the same inventory record",
+    source_conflict: "SDOT inventory and OSM kerb tags conflict",
+    osm_listed: "OSM lists lowered or flush kerbs",
+    osm_raised: "OSM lists a raised kerb",
+    assessed_absent: "Inventory indicates no ramp",
+    partial_evidence: "Partial inventory evidence",
+    no_record: "No inventory record"
+  };
+  let selectedCrossing = null;
+  const gradePrompt = "Select a link to see its estimated grade. Values are street-block estimates.";
+  let focusedRoute = null;
+  let selectedGrade = null;
+
+  function gradeBand(grade) {
+    if (!Number.isFinite(grade)) return "unknown";
+    if (Math.abs(grade) < 5) return "low";
+    return Math.abs(grade) < 8 ? "mid" : "high";
+  }
+
+  function gradeLabel(grade) {
+    return Number.isFinite(grade) ? Math.abs(grade).toFixed(1) + "%" : "unknown";
+  }
 
   const places = [
     ...ENTRANCES.map(entrance => ({
-      name: entrance.name, short: entrance.short, sub: entrance.sub, lon: position(entrance.node)[0], lat: position(entrance.node)[1],
+      key: entrance.key, name: entrance.name, short: entrance.short, sub: entrance.sub, lon: position(entrance.node)[0], lat: position(entrance.node)[1],
       kind: "station", dx: entrance.dx, dy: entrance.dy, dyMobile: entrance.dyMobile, anchor: entrance.anchor
     })),
-    {name: "Seattle Central College", short: "Seattle Central", sub: "Broadway Edison", lon: position(network.destination)[0], lat: position(network.destination)[1], kind: "place", dx: 12, dy: 22},
-    {name: "Cal Anderson Park", sub: null, lon: position(specifications.find(s => s.key === "park").destination)[0], lat: position(specifications.find(s => s.key === "park").destination)[1], kind: "place", dx: 13, dy: -6},
-    {name: "Capitol Hill Library", short: "Capitol Hill Library", sub: "Illustrative alignment", lon: position(specifications.find(s => s.key === "library").destination)[0], lat: position(specifications.find(s => s.key === "library").destination)[1], kind: "place", dx: 13, dy: -6}
+    {key: "west", name: "Seattle Central College", short: "Seattle Central", sub: "Broadway Edison", lon: position(network.destination)[0], lat: position(network.destination)[1], kind: "place", dx: 12, dy: 22},
+    {key: "park", name: "Cal Anderson Park", sub: null, lon: position(specifications.find(s => s.key === "park").destination)[0], lat: position(specifications.find(s => s.key === "park").destination)[1], kind: "place", dx: 13, dy: -6},
+    {key: "library", name: "Capitol Hill Library", short: "Capitol Hill Library", sub: "Illustrative alignment", lon: position(specifications.find(s => s.key === "library").destination)[0], lat: position(specifications.find(s => s.key === "library").destination)[1], kind: "place", dx: 13, dy: -6}
   ];
 
   // --- render --------------------------------------------------------------
@@ -100,9 +130,25 @@
     const cw = map.clientWidth;
     const ch = map.clientHeight;
     if (!cw || !ch) return;
-    const s = Math.max(cw / W, ch / H);
-    const ox = (cw - W * s) / 2;
-    const oy = (ch - H * s) / 2;
+    let s = Math.max(cw / W, ch / H);
+    let centerX = W / 2;
+    let centerY = H / 2;
+    const focusPath = focusedRoute && active.get(focusedRoute);
+    if (focusPath) {
+      const points = focusPath.nodes.map(point);
+      const xs = points.map(([x]) => x);
+      const ys = points.map(([, y]) => y);
+      const minX = Math.min(...xs), maxX = Math.max(...xs);
+      const minY = Math.min(...ys), maxY = Math.max(...ys);
+      const fit = Math.min((cw - 86) / Math.max(1, maxX - minX),
+        (ch - 90) / Math.max(1, maxY - minY));
+      s = Math.min(s * 2, Math.max(s, fit));
+      centerX = (minX + maxX) / 2;
+      centerY = (minY + maxY) / 2;
+    }
+    const ox = cw / 2 - centerX * s;
+    const oy = ch / 2 - centerY * s;
+    const showGrade = gradeToggle.checked;
 
     tiles.style.transform = `translate(${ox}px, ${oy}px) scale(${s})`;
     overlay.style.width = (W * s) + "px";
@@ -116,7 +162,9 @@
     overlay.replaceChildren(
       el("title", {id: "map-title"}, "Wheelchair route prototype around Capitol Hill Station"),
       el("desc", {id: "map-desc"},
-        "Cal Anderson Park, the Capitol Hill library, three station exits and Seattle Central College. The dashed library alignment is illustrative.")
+        (focusedRoute ? "Focused on " + specifications.find(spec => spec.key === focusedRoute).title + ". " : "") +
+        (showGrade ? "Colored links show estimated street grade. " : "Crossing symbols show inventory evidence. ") +
+        "The dashed library alignment is illustrative.")
     );
 
     // roads and footways
@@ -130,21 +178,14 @@
         .join(" ");
       overlay.append(el("path", {d: roadPath, fill: "none", stroke: "#ded6c4", "stroke-width": u(7), "stroke-linecap": "round"}));
 
-      const footPath = network.edges.map(edge => {
-        const a = network.nodes[edge.a];
-        const b = network.nodes[edge.b];
-        const [alon, alat] = toLonLat(a);
-        const [blon, blat] = toLonLat(b);
-        const [ax, ay] = px(alon, alat);
-        const [bx, by] = px(blon, blat);
-        return `M${ax.toFixed(1)},${ay.toFixed(1)}L${bx.toFixed(1)},${by.toFixed(1)}`;
-      }).join(" ");
-      overlay.append(el("path", {d: footPath, fill: "none", stroke: "#6f8078", "stroke-width": u(1.3), opacity: ".9"}));
+      if (!showGrade) {
+        const footPath = network.edges.map(edgePath).join(" ");
+        overlay.append(el("path", {d: footPath, fill: "none", stroke: "#6f8078", "stroke-width": u(1.3), opacity: ".82"}));
+      }
     }
 
     // every mapped crossing, coloured by what the evidence says
-    if (network && results) {
-      const stateOf = new Map(results.crossings.map(row => [row.way_id, row.state]));
+    if (!showGrade) {
       const byWay = new Map();
       for (const edge of network.edges) {
         if (!edge.crossing) continue;
@@ -156,7 +197,7 @@
         byWay.get(edge.way).push([ax, ay], [bx, by]);
       }
       for (const [way, points] of byWay) {
-        const state = stateOf.get(way) || "no_record";
+        const state = crossingsByWay.get(way)?.state || "no_record";
         const paired = state === "assessed_present";
         const ambiguous = state === "shared_candidate" || state === "source_conflict";
         const colour = paired ? "#326a61" : ambiguous ? "#ae4b27" : "#6a745a";
@@ -174,18 +215,23 @@
         const mx = (a[0] + b[0]) / 2;
         const my = (a[1] + b[1]) / 2;
         const angle = Math.atan2(b[1] - a[1], b[0] - a[0]);
-        const half = u(3.4);
-        overlay.append(el("line", {
+        const half = u(way === selectedCrossing ? 6 : 3.8);
+        const line = {
           x1: mx - Math.cos(angle) * half, y1: my - Math.sin(angle) * half,
-          x2: mx + Math.cos(angle) * half, y2: my + Math.sin(angle) * half,
-          stroke: colour, "stroke-width": u(2.5), "stroke-linecap": "round",
-          "stroke-dasharray": ambiguous ? u(2) + " " + u(2) : "none"
+          x2: mx + Math.cos(angle) * half, y2: my + Math.sin(angle) * half
+        };
+        overlay.append(el("line", {
+          ...line, stroke: colour, "stroke-width": u(way === selectedCrossing ? 4 : 2.8),
+          "stroke-linecap": "round", "stroke-dasharray": ambiguous ? u(2) + " " + u(2) : "none"
+        }));
+        overlay.append(el("line", {
+          ...line, class: "crossing-hit", "data-crossing-way": way, "stroke-width": u(16)
         }));
       }
     }
     // Routes from each entrance use the same map projection.
     const drawn = (route, key, dashed = false) => {
-      if (!route) return;
+      if (!route || (focusedRoute && key !== focusedRoute)) return;
       const points = route.nodes.map(id => network.nodes[id]).map(toLonLat)
         .map(([lon, lat]) => px(lon, lat));
       const d = points.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
@@ -198,9 +244,29 @@
     drawn(active.get("library"), "library", true);
     drawn(active.get("west"), "west");
 
+    if (showGrade) {
+      const strokes = el("g", {class: "grade-strokes"});
+      const hits = el("g", {class: "grade-hits", "aria-hidden": "true"});
+      for (const edge of network.edges) {
+        if (edge.crossing) continue;
+        const band = gradeBand(edge.grade);
+        const d = edgePath(edge);
+        strokes.append(el("path", {
+          d, class: "grade-line grade-" + band,
+          "stroke-width": u(edge.id === selectedGrade ? 5 : band === "unknown" ? 1.45 : 2.5),
+          "stroke-dasharray": band === "unknown" ? u(2) + " " + u(3) : "none"
+        }));
+        hits.append(el("path", {d, class: "grade-hit", "data-grade-edge": edge.id, "stroke-width": u(12)}));
+      }
+      overlay.append(strokes, hits);
+    }
+
     // places
     const narrow = map.clientWidth < 560;
     for (const place of places) {
+      const key = place.kind === "station" && place.key === "south" ? "park" :
+        place.kind === "station" && place.key === "north" ? "library" : place.key;
+      if (focusedRoute && key !== focusedRoute) continue;
       const [x, y] = px(place.lon, place.lat);
       const label = narrow && place.short ? place.short : place.name;
       const dy = narrow && place.dyMobile !== undefined ? place.dyMobile : place.dy;
@@ -216,19 +282,21 @@
       const plateW = longest * nameSize * 0.56 + u(12);
       const plateH = nameSize + (showSub ? lineGap : 0) + u(9);
       const top = y + u(dy) - nameSize * 0.85 - u(4);
-      const left = anchor === "end" ? x + dx - plateW + u(3) : x + dx - u(5);
+      const desiredLeft = anchor === "end" ? x + dx - plateW + u(3) : x + dx - u(5);
+      const left = Math.max(u(4 - ox), Math.min(desiredLeft, u(cw - ox - 4) - plateW));
+      const labelX = x + dx + left - desiredLeft;
 
       overlay.append(el("rect", {
         x: left, y: top, width: plateW, height: plateH, rx: u(4),
         fill: "#fffdf8", stroke: "#ded5c3", "stroke-width": u(1)
       }));
       overlay.append(el("text", {
-        x: x + dx, y: y + u(dy), "text-anchor": anchor, class: "poi-label",
+        x: labelX, y: y + u(dy), "text-anchor": anchor, class: "poi-label",
         style: `font-size:${nameSize}px;stroke-width:0`
       }, label));
       if (showSub) {
         overlay.append(el("text", {
-          x: x + dx, y: y + u(dy + 13), "text-anchor": anchor, class: "poi-label sub",
+          x: labelX, y: y + u(dy + 13), "text-anchor": anchor, class: "poi-label sub",
           style: `font-size:${u(11)}px;stroke-width:0`
         }, place.sub));
       }
@@ -237,7 +305,53 @@
     if (scaleBar) scaleBar.style.width = Math.round((100 / mPerPx) * s) + "px";
   }
 
-  render();
+  function edgePath(edge) {
+    const a = point(edge.a).map(n => n.toFixed(1)).join(",");
+    const b = point(edge.b).map(n => n.toFixed(1)).join(",");
+    return "M" + a + "L" + b;
+  }
+
+  function focusRoute(key) {
+    focusedRoute = key;
+    map.dataset.focused = key || "";
+    resetMap.disabled = !key;
+    for (const button of document.querySelectorAll("[data-route]")) {
+      const selected = key === button.dataset.route;
+      button.setAttribute("aria-pressed", String(selected));
+      button.textContent = selected ? "Focused on map" : "Focus on map";
+    }
+    render();
+  }
+
+  gradeToggle.addEventListener("change", () => {
+    document.getElementById("crossing-panel").hidden = gradeToggle.checked;
+    document.getElementById("grade-panel").hidden = !gradeToggle.checked;
+    selectedGrade = null;
+    gradeDetail.textContent = gradePrompt;
+    render();
+  });
+  overlay.addEventListener("click", event => {
+    const edge = edgeById.get(event.target.dataset.gradeEdge);
+    const crossing = crossingsByWay.get(event.target.dataset.crossingWay);
+    if (gradeToggle.checked && edge) {
+      selectedGrade = edge.id;
+      gradeDetail.textContent = (edge.street || "Network link") +
+        " · Estimated grade " + gradeLabel(edge.grade) + " · " + Math.round(edge.metres) + " m link";
+      render();
+    } else if (!gradeToggle.checked && crossing) {
+      selectedCrossing = crossing.way_id;
+      const records = crossing.ends.filter(end => end.metres !== null)
+        .map(end => end.role + ": " + end.metres + " m to inventory match");
+      crossingDetail.textContent = crossingLabels[crossing.state] +
+        " · " + (records.join(" · ") || "No nearby inventory match");
+      render();
+    }
+  });
+  resetMap.addEventListener("click", () => {
+    focusRoute(null);
+    document.querySelector("[data-route]:enabled")?.focus();
+  });
+
   let frame = 0;
   window.addEventListener("resize", () => {
     window.cancelAnimationFrame?.(frame);
@@ -279,10 +393,30 @@
         illustrative ? "Illustration only. Crossing rule cannot be evaluated" :
         mode === "2" ? "Crossing rule met · wheelchair suitability unverified" : "Wheelchair suitability unverified";
       card.append(heading, detail, state);
+      if (way) {
+        const links = way.edges.filter(edge => !edge.crossing);
+        const measured = links.filter(edge => Number.isFinite(edge.grade));
+        const grade = document.createElement("p");
+        grade.className = "walk-grade";
+        const maxGrade = measured.reduce((high, edge) => Math.max(high, Math.abs(edge.grade)), 0);
+        grade.textContent = measured.length ?
+          "Estimated grade up to " + gradeLabel(maxGrade) + " · " + measured.length + " of " + links.length + " links have estimates" :
+          "Estimated grade unknown" + (links.length ? " on all " + links.length + " links" : "");
+        const focus = document.createElement("button");
+        focus.type = "button";
+        focus.className = "focus-route";
+        focus.dataset.route = key;
+        focus.setAttribute("aria-label", "Focus map on " + title);
+        focus.addEventListener("click", () => {
+          focusRoute(focusedRoute === key ? null : key);
+          if (window.matchMedia("(max-width: 820px)").matches) map.scrollIntoView({block: "nearest"});
+        });
+        card.append(grade, focus);
+      }
       return card;
     });
     document.getElementById("walks").replaceChildren(...items);
-    render();
+    focusRoute(focusedRoute && active.get(focusedRoute) ? focusedRoute : null);
   }
 
   const query = new URLSearchParams(location.search);

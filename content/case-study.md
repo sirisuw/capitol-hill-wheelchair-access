@@ -12,7 +12,7 @@ The shortest modeled trip from Capitol Hill Station is the **169 m connection to
 | South exit to Cal Anderson Park | 169 m | One modeled crossing. Both ends match the same nearby SDOT record. |
 | North exit to Capitol Hill Library | About 474 m | Illustrative alignment. Crossing topology and slope need review. |
 
-The field-check view recalculates routes under the crossing rule and preserves the map extent for comparison. In this snapshot, the study has **zero field-checked crossings**. The college route can still appear because its modeled path has no crossing. Its sidewalk and elevator conditions remain unverified.
+The field-check view recalculates routes under the crossing rule. Use **Focus on map** to follow one route from its station exit. Switch on **Estimated street grade (%)** and select a link to inspect its estimate. Route cards show the maximum available estimate and how many links have coverage. In this snapshot, the study has **zero field-checked crossings**. The college route can still appear because its modeled path has no crossing. Its sidewalk and elevator conditions remain unverified.
 
 ## Reconcile the two inventories
 
@@ -22,7 +22,9 @@ SQLite orders each OSM crossing's vertices, identifies the two ends, and matches
 
 The desktop map uses the same December 6 source snapshot as the web map. Python reads the SQLite results, restores the local UTM origin, and writes four feature classes to an ArcGIS file geodatabase. Run the crossing cell first to see the results of the SQL query as lines on the map.
 
-![ArcGIS Pro map of crossings, inventory matches, estimated grade, and modeled routes near Capitol Hill Station](../docs/assets/images/arcgis-map.png)
+![Two ArcGIS Pro panels with labeled station exits and destinations on the left and estimated street grade with percentage bands on the right](../docs/assets/images/arcgis-map.png)
+
+[Open the full-size ArcGIS Pro layout](../docs/assets/images/arcgis-map.png)
 
 | Desktop layer | What it shows |
 |---|---|
@@ -31,7 +33,7 @@ The desktop map uses the same December 6 source snapshot as the web map. Python 
 | Curb-ramp inventory matches | 43 distinct SDOT records selected for one or more crossing ends, including any records categorized as no ramp. |
 | Station routes | Two modeled routes and a dashed illustrative library alignment. |
 
-The notebook creates the four layers and applies the symbology. In the map above, dark points are inventory matches, thin lines are estimated grade links, and the thicker solid navy lines are the modeled station routes. Basemap sources appear on the map. Crossing and route data use [OpenStreetMap](https://www.openstreetmap.org/copyright) and [SDOT](https://www.seattle.gov/transportation/projects-and-programs/programs/pedestrian-program/sidewalk-accessibility-guide).
+The notebook creates the four analysis layers. The layout shows routes and grades in two panels at the same scale. The left panel labels the start and destination of each route. The right panel shows percent grade in three bands and uses dashed gray lines for unknown estimates. Basemap sources appear on the map. Crossing and route data use [OpenStreetMap](https://www.openstreetmap.org/copyright) and [SDOT](https://www.seattle.gov/transportation/projects-and-programs/programs/pedestrian-program/sidewalk-accessibility-guide).
 
 [Download the ArcGIS Pro notebook](../arcgis/capitol_hill_access.ipynb)
 
