@@ -4,7 +4,7 @@ Siri Suwannatee · Capitol Hill Station, Seattle
 
 An interactive map for wheelchair users comparing two modeled trips from Capitol Hill Station. The project uses SQLite, Python, and ArcGIS Pro to show what is known about curb ramps and street grades along each trip.
 
-[Interactive map](docs/index.html) · [Case study](content/case-study.md) · [SQL methods and QA](content/sql.md) · [ArcGIS Pro workflow](arcgis/README.md)
+[Open the live interactive map](https://sirisuw.github.io/capitol-hill-wheelchair-access/) · [Case study](content/case-study.md) · [SQL methods and QA](content/sql.md) · [ArcGIS Pro workflow](arcgis/README.md)
 
 ## Why I chose Capitol Hill Station
 

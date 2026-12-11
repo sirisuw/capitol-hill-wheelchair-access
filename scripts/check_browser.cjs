@@ -46,10 +46,22 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
   await view(1360,1070);await load('index.html');
   assert.ok(await mapStopsVisible(), 'All map stops and labels fit the overview');
   await view(1360,720);
-  await wait(150);
+  await load('index.html');
   assert.ok(await gradeControlCentered(), 'Grade control is centered in a short desktop viewport');
   assert.ok(await mapStopsVisible(), 'Map stops fit a short desktop viewport');
   assert.ok(await js('document.querySelector("#map").getBoundingClientRect().bottom <= innerHeight'), 'Map bottom is visible on a short desktop');
+  await view(1166,744);
+  await load('index.html');
+  assert.ok(await gradeControlCentered(), 'Grade control is centered at 1166×744');
+  assert.ok(await mapStopsVisible(), 'Map stops and labels fit at 1166×744');
+  await js('document.querySelector("#show-grades").click()');
+  assert.ok(await js(`(() => {
+    const canvas = document.querySelector("#map").getBoundingClientRect();
+    const legend = document.querySelector("#grade-panel").getBoundingClientRect();
+    return canvas.height >= 340 && legend.bottom <= innerHeight &&
+      document.documentElement.scrollWidth === document.documentElement.clientWidth;
+  })()`), 'The map and full grade legend fit at 1166×744');
+  await js('document.querySelector("#reset-map").click()');
   await view(1360,1070);
   await wait(150);
   assert.ok(await gradeControlCentered(), 'Grade control is centered over the map');

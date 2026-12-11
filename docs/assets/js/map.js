@@ -396,7 +396,7 @@
     showCrossingEvidence(crossing, crossingDetail);
     focusRoute(null);
     crossingDetail.focus({preventScroll: true});
-    crossingDetail.scrollIntoView({block: "nearest"});
+    map.closest(".map-panel").scrollIntoView({block: "start"});
   });
 
   overlay.addEventListener("click", event => {
@@ -528,7 +528,11 @@
         focus.setAttribute("aria-label", "Focus map on " + title);
         focus.addEventListener("click", () => {
           focusRoute(focusedRoute === key ? null : key);
-          if (window.matchMedia("(max-width: 820px)").matches) map.scrollIntoView({block: "nearest"});
+          const panel = map.closest(".map-panel");
+          const panelTop = panel.getBoundingClientRect().top;
+          if (panelTop < 0 || map.getBoundingClientRect().bottom > window.innerHeight) {
+            panel.scrollIntoView({block: "start"});
+          }
         });
         card.append(grade, focus);
       }
