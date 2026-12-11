@@ -2,19 +2,23 @@
 
 Siri Suwannatee · Capitol Hill Station, Seattle
 
-A wheelchair-access evidence study that uses SQLite, Python, and ArcGIS Pro to compare two modeled trips from Capitol Hill Station.
+An interactive map for wheelchair users comparing two modeled trips from Capitol Hill Station. The project uses SQLite, Python, and ArcGIS Pro to show what is known about curb ramps and street grades along each trip.
 
 [Interactive map](docs/index.html) · [Case study](content/case-study.md) · [SQL methods and QA](content/sql.md) · [ArcGIS Pro workflow](arcgis/README.md)
 
+## Why I chose Capitol Hill Station
+
+I chose Capitol Hill Station because two nearby destinations give wheelchair users different crossing conditions to consider. The modeled trip from the West exit to Seattle Central College has no street crossings. The trip from the South exit to Cal Anderson Park depends on one crossing at Nagle Place. Starting from a specific exit lets the map show where those differences begin.
+
 ## Research question
 
-Where do crossing records and estimated street grades leave gaps on the trips to Seattle Central College and Cal Anderson Park?
+**What can wheelchair users learn about curb ramps and street grades before leaving Capitol Hill Station, and where do the records leave gaps?** The map shows which ramps have candidate records, where grade estimates are available, and what still needs a field check.
 
 - Identify the crossing evidence needed for each trip and flag shared ramp records, conflicts, and missing field observations.
 - Report the highest available estimated grade and the share of non-crossing links with estimates for each trip.
 - Identify one location for a field check and explain how it would resolve a specific uncertainty.
 
-The primary comparison covers the West and South station exits and one destination per exit. The library alignment is shown for context. The broader 40-crossing inventory supports the analysis of matching uncertainty.
+The library alignment is shown for context and is outside the primary comparison. The broader 40-crossing inventory supports the analysis of matching uncertainty.
 
 ## Findings
 
