@@ -117,8 +117,12 @@ def build(project_path, output_png, project_copy):
     text(.35, 8.03, "Capitol Hill Station", 31, bold=True)
     text(.36, 7.69, "Modeled routes and estimated street grade  |  Seattle, Washington", 13, MUTED)
     left, right, bottom, width, height = .35, 6.13, 2.15, 5.52, 5.12
-    text(left, 7.36, "Routes from station exits", 15, bold=True)
-    text(right, 7.36, "Estimated street grade (%)", 15, bold=True)
+    headings = [(left, "Routes from station exits"), (right, "Estimated street grade (%)")]
+    for x, title_text in headings:
+        heading = text(x, 7.36, title_text, 15, bold=True)
+        heading.setAnchor("BOTTOM_MID_POINT")
+        heading.elementPositionX = x + width / 2
+        heading.elementPositionY = 7.36
     frames = [layout.createMapFrame(rectangle(x, bottom, width, height), map_object)
               for x, map_object in ((left, route_map), (right, grade_map))]
     extent = arcpy.Describe(routes).extent

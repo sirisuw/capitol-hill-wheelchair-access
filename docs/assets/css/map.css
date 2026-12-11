@@ -135,8 +135,16 @@ footer span { margin-right: auto; }
   --grade-high: #9c303d;
   --grade-unknown: #70757c;
 }
-.map-tools { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 18px; padding:0 16px 10px; font-size:.82rem; }
-.map-tools label { display:flex; align-items:center; gap:.4rem; min-height:34px; cursor:pointer; }
+.map-tools { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; column-gap:12px; padding:0 16px 10px; font-size:.82rem; }
+.map-tools label { grid-column:2; display:flex; align-items:center; gap:.4rem; justify-self:center; min-height:34px; cursor:pointer; }
+#reset-map { grid-column:3; justify-self:end; }
+#grade-panel .map-key { justify-content:center; }
+#grade-panel .grade-detail { text-align:center; }
+@media (max-width:530px) {
+  .map-tools { grid-template-columns:minmax(0,1fr); row-gap:4px; }
+  .map-tools label, #reset-map { grid-column:1; justify-self:center; }
+  #reset-map:disabled { display:none; }
+}
 .map-tools input { accent-color:var(--ink); width:1rem; height:1rem; }
 .map-tools button, .focus-route { color:var(--ink); background:var(--panel); border:1px solid #a8b4a8; border-radius:5px; padding:4px 9px; min-height:32px; font:650 .76rem system-ui,sans-serif; cursor:pointer; }
 .map-tools button:disabled { color:var(--muted); cursor:default; }

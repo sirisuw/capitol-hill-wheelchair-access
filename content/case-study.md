@@ -2,15 +2,20 @@
 
 Siri Suwannatee · Capitol Hill Station, Seattle · December 2026
 
-The shortest modeled trip from Capitol Hill Station is the **169 m connection to Cal Anderson Park**. Its unmarked crossing on Nagle Place is also a good example of a data gap. The two modeled ends both match the same SDOT inventory record, and the study has no field observation for the crossing. When the web map requires field-checked crossings, the model excludes that connection.
+The **169 m trip to Cal Anderson Park** is the shorter of the two routes in the primary comparison. Its unmarked crossing on Nagle Place is also a good example of a data gap. The two modeled ends both match the same SDOT inventory record, and the study has no field observation for the crossing. When the web map requires field-checked crossings, the model excludes that connection.
 
-## Three trips from the station
+## Question and scope
 
-| Modeled trip | Distance | Evidence in the graph |
-|---|---:|---|
-| West exit to Seattle Central College | 246 m | Zero modeled crossings. Some links have estimated grade. The endpoint is an entrance approach. |
-| South exit to Cal Anderson Park | 169 m | One modeled crossing. Both ends match the same nearby SDOT record. |
-| North exit to Capitol Hill Library | About 474 m | Illustrative alignment. Crossing topology and slope need review. |
+**Where do crossing records and estimated street grades leave gaps on two modeled trips from Capitol Hill Station?** The primary comparison covers the West exit to Seattle Central College and the South exit to Cal Anderson Park. It compares crossing evidence and grade coverage, then identifies a location for a field check. The illustrative library route provides context.
+
+## Routes and grade coverage
+
+| Modeled trip | Crossings | Grade evidence |
+|---|---|---|
+| West exit to Seattle Central College (246 m) | Zero modeled crossings | 8 of 14 links have estimates. Highest available estimate is 2.0%. |
+| South exit to Cal Anderson Park (169 m) | One crossing with a shared SDOT candidate | 5 of 24 links have estimates. Highest available estimate is 3.0%. |
+
+Grade coverage counts non-crossing links. The college endpoint is an entrance approach. The approximately 474 m library alignment is illustrative and sits outside the comparison.
 
 The field-check view recalculates routes under the crossing rule. Use **Focus on map** to follow one route from its station exit. Switch on **Estimated street grade (%)** and select a link to inspect its estimate. Route cards show the maximum available estimate and how many links have coverage. In this snapshot, the study has **zero field-checked crossings**. The college route can still appear because its modeled path has no crossing. Its sidewalk and elevator conditions remain unverified.
 

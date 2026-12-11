@@ -16,13 +16,15 @@
   <main id="main">
 <h1 id="what-crossing-records-can-tell-us">What crossing records can tell us</h1>
 <p>Siri Suwannatee · Capitol Hill Station, Seattle · December 2026</p>
-<p>The shortest modeled trip from Capitol Hill Station is the <strong>169 m connection to Cal Anderson Park</strong>. Its unmarked crossing on Nagle Place is also a good example of a data gap. The two modeled ends both match the same SDOT inventory record, and the study has no field observation for the crossing. When the web map requires field-checked crossings, the model excludes that connection.</p>
-<h2 id="three-trips-from-the-station">Three trips from the station</h2>
-<table><thead><tr><th scope="col">Modeled trip</th><th scope="col">Distance</th><th scope="col">Evidence in the graph</th></tr></thead><tbody>
-<tr><td>West exit to Seattle Central College</td><td>246 m</td><td>Zero modeled crossings. Some links have estimated grade. The endpoint is an entrance approach.</td></tr>
-<tr><td>South exit to Cal Anderson Park</td><td>169 m</td><td>One modeled crossing. Both ends match the same nearby SDOT record.</td></tr>
-<tr><td>North exit to Capitol Hill Library</td><td>About 474 m</td><td>Illustrative alignment. Crossing topology and slope need review.</td></tr>
+<p>The <strong>169 m trip to Cal Anderson Park</strong> is the shorter of the two routes in the primary comparison. Its unmarked crossing on Nagle Place is also a good example of a data gap. The two modeled ends both match the same SDOT inventory record, and the study has no field observation for the crossing. When the web map requires field-checked crossings, the model excludes that connection.</p>
+<h2 id="question-and-scope">Question and scope</h2>
+<p><strong>Where do crossing records and estimated street grades leave gaps on two modeled trips from Capitol Hill Station?</strong> The primary comparison covers the West exit to Seattle Central College and the South exit to Cal Anderson Park. It compares crossing evidence and grade coverage, then identifies a location for a field check. The illustrative library route provides context.</p>
+<h2 id="routes-and-grade-coverage">Routes and grade coverage</h2>
+<table><thead><tr><th scope="col">Modeled trip</th><th scope="col">Crossings</th><th scope="col">Grade evidence</th></tr></thead><tbody>
+<tr><td>West exit to Seattle Central College (246 m)</td><td>Zero modeled crossings</td><td>8 of 14 links have estimates. Highest available estimate is 2.0%.</td></tr>
+<tr><td>South exit to Cal Anderson Park (169 m)</td><td>One crossing with a shared SDOT candidate</td><td>5 of 24 links have estimates. Highest available estimate is 3.0%.</td></tr>
 </tbody></table>
+<p>Grade coverage counts non-crossing links. The college endpoint is an entrance approach. The approximately 474 m library alignment is illustrative and sits outside the comparison.</p>
 <p>The field-check view recalculates routes under the crossing rule. Use <strong>Focus on map</strong> to follow one route from its station exit. Switch on <strong>Estimated street grade (%)</strong> and select a link to inspect its estimate. Route cards show the maximum available estimate and how many links have coverage. In this snapshot, the study has <strong>zero field-checked crossings</strong>. The college route can still appear because its modeled path has no crossing. Its sidewalk and elevator conditions remain unverified.</p>
 <h2 id="reconcile-the-two-inventories">Reconcile the two inventories</h2>
 <p>SQLite orders each OSM crossing's vertices, identifies the two ends, and matches each end to its nearest SDOT inventory record within 8 m. The evidence view checks whether the same record was used twice and whether SDOT and OpenStreetMap disagree. Across 40 crossing ways, 19 have two distinct ramp candidates without a recorded raised-kerb conflict, 11 share one candidate, 2 have a source conflict, and 8 fall into OSM kerb-tag classes. A nearby record still needs to be checked against the intended curb and crossing direction. <a href="sql.html">SQL methods and QA</a></p>

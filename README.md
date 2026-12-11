@@ -2,15 +2,25 @@
 
 Siri Suwannatee · Capitol Hill Station, Seattle
 
-A wheelchair-access mapping study that uses SQLite, Python, and ArcGIS Pro to examine crossing records and modeled connections from Capitol Hill Station.
+A wheelchair-access evidence study that uses SQLite, Python, and ArcGIS Pro to compare two modeled trips from Capitol Hill Station.
 
 [Interactive map](docs/index.html) · [Case study](content/case-study.md) · [SQL methods and QA](content/sql.md) · [ArcGIS Pro workflow](arcgis/README.md)
 
 ![ArcGIS Pro map of Capitol Hill Station crossing evidence and modeled routes](docs/assets/images/arcgis-map.png)
 
+## Research question
+
+Where do crossing records and estimated street grades leave gaps on the trips to Seattle Central College and Cal Anderson Park?
+
+- Identify the crossing evidence needed for each trip and flag shared ramp records, conflicts, and missing field observations.
+- Report the highest available estimated grade and the share of non-crossing links with estimates for each trip.
+- Identify one location for a field check and explain how it would resolve a specific uncertainty.
+
+The primary comparison covers the West and South station exits and one destination per exit. The library alignment is shown for context. The broader 40-crossing inventory supports the analysis of matching uncertainty.
+
 ## Findings
 
-The shortest modeled route is **169 m to Cal Anderson Park**. The route crosses Nagle Place where the two modeled crossing ends match the same SDOT inventory record. The web map's field-check filter excludes that crossing because it has no field observation.
+The shorter of the two primary modeled routes is **169 m to Cal Anderson Park**. The route crosses Nagle Place where the two modeled crossing ends match the same SDOT inventory record. The web map's field-check filter excludes that crossing because it has no field observation. The college trip has estimates on 8 of 14 non-crossing links and reaches 2.0% among those links. The park trip has estimates on 5 of 24 non-crossing links and reaches 3.0% among those links.
 
 | Trip from Capitol Hill Station | Distance | Evidence |
 |---|---:|---|
