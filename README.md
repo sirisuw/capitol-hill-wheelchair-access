@@ -2,7 +2,7 @@
 
 Siri Suwannatee · Capitol Hill Station, Seattle
 
-I built an interactive map comparing two modeled wheelchair trips from Capitol Hill Station. I used SQLite and Python to match curb-ramp records to crossing ends and show where the evidence is incomplete.
+An interactive wheelchair-access map comparing two routes from Seattle’s Capitol Hill Station. A SQLite and Python workflow matches curb-ramp records to crossing endpoints and flags where evidence is missing.
 
 [Open the live map](https://sirisuw.github.io/capitol-hill-wheelchair-access/) · [Read the case study](https://sirisuw.github.io/capitol-hill-wheelchair-access/case-study.html) · [See the SQL and QA](https://sirisuw.github.io/capitol-hill-wheelchair-access/sql.html) · [ArcGIS Pro workflow](arcgis/README.md)
 
